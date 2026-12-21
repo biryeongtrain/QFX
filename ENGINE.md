@@ -17,14 +17,14 @@
 
 ## 연결
 
-`kim.biryeong:qfx-engine:0.18.2+26.3`은 이번 번들의 로컬 Maven에서 받는다. Gradle 실행 시 `-PqfxRepo=/absolute/path/to/maven`에 번들의 `maven` 폴더를 지정한다. 공개 Maven에 0.18을 게시하는 작업은 이 빌드에 포함되지 않는다.
+Gradle은 공개 Maven에서 `kim.biryeong:qfx-engine:0.18.2+26.3`을 받는다. [서버 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.jar) · [소스](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-sources.jar) · [제작 도구와 예제](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-tools.zip)
 
 Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.164.0+26.3, Polymer Bundled 0.18.8+26.3 조합에서 검증했다. 기존 26.3 Loom 프로젝트의 Groovy DSL에 추가한다.
 
 ```groovy
 repositories {
     exclusiveContent {
-        forRepository { maven { url = uri(providers.gradleProperty('qfxRepo').get()) } }
+        forRepository { maven { url = uri('https://repo.biryeong.kim/releases/') } }
         filter { includeModule 'kim.biryeong', 'qfx-engine' }
     }
 }
@@ -35,8 +35,8 @@ dependencies {
 
 - 서버의 `mods/`에 `qfx-engine-0.18.2+26.3.jar`, Fabric API, Polymer Bundled와 게임 모드를 설치한다. 엔진 POM에는 호스트가 제공하는 모드가 전이 의존성으로 들어가지 않는다. `fabric.mod.json`의 `depends`에 `"qfx-engine": ">=0.18.2+26.3 <0.19"`을 추가한다.
 - 게임 JAR에 엔진을 내장하려면 Loom `include 'kim.biryeong:qfx-engine:0.18.2+26.3'`도 추가한다. 동일 엔진을 이중 설치하지 않는다. 구버전 엔진에 고정된 호스트는 의존성 범위와 팩을 함께 갱신해야 한다.
-- `qfx-engine-0.18.2+26.3-tools.zip`의 [독립 예제](examples/engine/src/main/java/example/RainScene.java)는 Gradle 9.7.1과 Loom 1.18.2를 사용한다. 도구를 푼 디렉터리에서 `gradle -p examples/engine build verifyEngine -PqfxRepo=/absolute/path/to/maven` 또는 기존 Gradle 래퍼로 같은 명령을 실행한다. `examples/engine/build/libs/qfx-example-1.0.0.jar`는 예제 명령어가 필요한 테스트 서버에만 넣는다.
-- 로컬 빌드는 `-PqfxRepo=/absolute/path/to/maven`으로 저장소를 바꾼다. 배포 폴더의 `maven` 또는 QFX 루트에서 `./gradlew :qfx-engine:publishAllPublicationsToStagingRepository`로 생성한 `qfx-engine/build/staging-repo`의 절대 경로를 사용한다.
+- `qfx-engine-0.18.2+26.3-tools.zip`의 [독립 예제](examples/engine/src/main/java/example/RainScene.java)는 Gradle 9.7.1과 Loom 1.18.2를 사용한다. 도구를 푼 디렉터리에서 `gradle -p examples/engine build verifyEngine` 또는 기존 Gradle 래퍼로 같은 명령을 실행한다. `examples/engine/build/libs/qfx-example-1.0.0.jar`는 예제 명령어가 필요한 테스트 서버에만 넣는다.
+- 독립 예제에서 로컬 엔진을 시험할 때만 `-PqfxRepo=/absolute/path/to/maven`으로 저장소를 바꾼다. QFX 루트에서 `./gradlew :qfx-engine:publishAllPublicationsToStagingRepository`로 생성한 `qfx-engine/build/staging-repo`의 절대 경로를 사용한다.
 
 ## 타격 한 번과 10초간의 수면
 

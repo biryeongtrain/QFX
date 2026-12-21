@@ -14,9 +14,9 @@ Minecraft Java 26.3 Fabric 전용 서버에서 장면별 연출을 예약하고 
 
 ## 공용 라이브러리
 
-[QFX Engine 연동과 제작 도구](ENGINE.md) · [0.16.0 공개 Maven](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.16.0%2B26.3/qfx-engine-0.16.0%2B26.3.pom) · [독립 소비 모드](examples/engine/src/main/java/example/RainScene.java) · [0.15.0 게시 결과와 실측](ENGINE-QA.md)
+[QFX Engine 연동과 제작 도구](ENGINE.md) · [0.18.2 공개 Maven](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.pom) · [독립 소비 모드](examples/engine/src/main/java/example/RainScene.java) · [0.15.0 게시 결과와 실측](ENGINE-QA.md)
 
-이 소스의 엔진 좌표는 `kim.biryeong:qfx-engine:0.18.2+26.3`이다. 월광 등 다른 모드에서 사용하려면 QFX 루트에서 `./gradlew :qfx-engine:publishAllPublicationsToStagingRepository`를 실행한다. 로컬 Maven 저장소는 `qfx-engine/build/staging-repo`에 생성된다. 위 공개 Maven 링크는 0.16.0 버전이다.
+다른 모드에서는 [Gradle 연동 예시](ENGINE.md#연결)에 따라 `https://repo.biryeong.kim/releases/`에서 `kim.biryeong:qfx-engine:0.18.2+26.3`을 받는다.
 
 `:qfx-engine`은 명령과 차원 없이 동작한다. 루트 모드는 이 엔진을 내장하고 메리디언과 베스퍼를 추가한다. `./gradlew test build openTest`로 두 형태를 함께 빌드한다. `./gradlew :qfx-engine:build`는 엔진과 도구만 빌드한다.
 
