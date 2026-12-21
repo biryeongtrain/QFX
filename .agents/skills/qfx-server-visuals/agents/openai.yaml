@@ -1,0 +1,4 @@
+interface:
+  display_name: "QFX 서버사이드 비주얼"
+  short_description: "Fabric 26.3에서 QFX 리그, 조명, 그림자와 광학 퍼즐을 구현하고 검증합니다"
+  default_prompt: "$qfx-server-visuals로 서버 판정과 관객별 연출을 분리하고 QFX 광원, 그림자, Polymer 팩과 부하를 검증해 줘."
