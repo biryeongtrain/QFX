@@ -1,6 +1,13 @@
-# QFX Engine 0.18.2+26.3
+# QFX Engine 0.19.0+26.3
 
-다른 Fabric 서버 모드가 장면을 열고, 명시한 플레이어에게만 모델·비·충격파·수면 반사를 보낸다. 엔진은 명령어, 전용 차원, 저장 규칙, 인벤토리, HUD, 음악을 등록하지 않는다. 바닐라 클라이언트는 Polymer가 전달하는 서버 팩으로 그린다. 전투 판정과 접근 권한은 호출한 게임이 관리한다.
+[0.19 화면과 소리 사용법](MEDIA.md) · DisplayHUD, RGB 지도, ShaderFX, 카메라와 시네마틱, 한글 대화창, 스킨, OGG 음악을 통합했다. `Qfx.media(server)`로 재생과 편집 서비스를 얻는다. 별도 minigame-lib JAR은 제거한다. [원본 및 라이선스 고지](THIRD-PARTY.md)를 확인한다.
+
+다른 Fabric 서버 모드가 장면을 열고, 명시한 플레이어에게만 모델·비·충격파·수면 반사를 보낸다. HUD와 음악은 호스트가 선택해 표시하거나 재생한다. 바닐라 클라이언트는 Polymer가 전달하는 서버 팩으로 그린다. 전투 판정과 접근 권한은 호출한 게임이 관리한다.
+
+## 0.18.3 라이브러리 전용 배포
+
+- 서버에는 `qfx-engine`과 소비 모드를 설치한다. 예전 데모 모드 ID `qfx`는 이 버전과 함께 로드할 수 없다. 기존 데모 JAR을 제거하고 엔진이 중복 설치되지 않았는지 확인한다.
+- 전용 게임의 내부 연동 코드와 셰이더 분기를 제거했다. 공용 장면, 리그, Chroma와 광학 API는 기존 호출을 유지한다. 커스텀 리그를 사용하는 서버는 이 버전의 도구 ZIP으로 팩을 다시 구우면 정리된 셰이더가 적용된다.
 
 ## 0.18.2 RenderScale 호환성
 
@@ -17,25 +24,25 @@
 
 ## 연결
 
-Gradle은 공개 Maven에서 `kim.biryeong:qfx-engine:0.18.2+26.3`을 받는다. [서버 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.jar) · [소스](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-sources.jar) · [제작 도구와 예제](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-tools.zip)
+`kim.biryeong:qfx-engine:0.19.0+26.3`은 `https://repo.biryeong.kim/releases/`에 게시됐다. [메타데이터](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/maven-metadata.xml) · [엔진 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.19.0%2B26.3/qfx-engine-0.19.0%2B26.3.jar) · [소스 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.19.0%2B26.3/qfx-engine-0.19.0%2B26.3-sources.jar) · [제작 도구와 예제 ZIP](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.19.0%2B26.3/qfx-engine-0.19.0%2B26.3-tools.zip)
 
 Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1, Fabric API 0.164.0+26.3, Polymer Bundled 0.18.8+26.3 조합에서 검증했다. 기존 26.3 Loom 프로젝트의 Groovy DSL에 추가한다.
 
 ```groovy
 repositories {
     exclusiveContent {
-        forRepository { maven { url = uri('https://repo.biryeong.kim/releases/') } }
+        forRepository { maven { url = uri(providers.gradleProperty('qfxRepo').getOrElse('https://repo.biryeong.kim/releases/')) } }
         filter { includeModule 'kim.biryeong', 'qfx-engine' }
     }
 }
 dependencies {
-    implementation 'kim.biryeong:qfx-engine:0.18.2+26.3'
+    implementation 'kim.biryeong:qfx-engine:0.19.0+26.3'
 }
 ```
 
-- 서버의 `mods/`에 `qfx-engine-0.18.2+26.3.jar`, Fabric API, Polymer Bundled와 게임 모드를 설치한다. 엔진 POM에는 호스트가 제공하는 모드가 전이 의존성으로 들어가지 않는다. `fabric.mod.json`의 `depends`에 `"qfx-engine": ">=0.18.2+26.3 <0.19"`을 추가한다.
-- 게임 JAR에 엔진을 내장하려면 Loom `include 'kim.biryeong:qfx-engine:0.18.2+26.3'`도 추가한다. 동일 엔진을 이중 설치하지 않는다. 구버전 엔진에 고정된 호스트는 의존성 범위와 팩을 함께 갱신해야 한다.
-- `qfx-engine-0.18.2+26.3-tools.zip`의 [독립 예제](examples/engine/src/main/java/example/RainScene.java)는 Gradle 9.7.1과 Loom 1.18.2를 사용한다. 도구를 푼 디렉터리에서 `gradle -p examples/engine build verifyEngine` 또는 기존 Gradle 래퍼로 같은 명령을 실행한다. `examples/engine/build/libs/qfx-example-1.0.0.jar`는 예제 명령어가 필요한 테스트 서버에만 넣는다.
+- 서버의 `mods/`에 `qfx-engine-0.19.0+26.3.jar`, Fabric API, Polymer Bundled와 게임 모드를 설치한다. 엔진 POM에는 호스트가 제공하는 모드가 전이 의존성으로 들어가지 않는다. `fabric.mod.json`의 `depends`에 `"qfx-engine": ">=0.19.0+26.3 <0.20"`을 추가한다.
+- 게임 JAR에 엔진을 내장하려면 Loom `include 'kim.biryeong:qfx-engine:0.19.0+26.3'`도 추가한다. 동일 엔진을 이중 설치하지 않는다. 구버전 엔진에 고정된 호스트는 의존성 범위와 팩을 함께 갱신해야 한다.
+- `qfx-engine-0.19.0+26.3-tools.zip`의 [독립 예제](examples/engine/src/main/java/example/RainScene.java)는 Gradle 9.7.1과 Loom 1.18.2를 사용한다. 도구를 푼 디렉터리에서 `gradle -p examples/engine build verifyEngine` 또는 기존 Gradle 래퍼로 같은 명령을 실행한다. `examples/engine/build/libs/qfx-example-1.0.0.jar`는 예제 명령어가 필요한 테스트 서버에만 넣는다.
 - 독립 예제에서 로컬 엔진을 시험할 때만 `-PqfxRepo=/absolute/path/to/maven`으로 저장소를 바꾼다. QFX 루트에서 `./gradlew :qfx-engine:publishAllPublicationsToStagingRepository`로 생성한 `qfx-engine/build/staging-repo`의 절대 경로를 사용한다.
 
 ## 타격 한 번과 10초간의 수면
@@ -137,7 +144,7 @@ var body = scene.caster(new Tracks.Scope(8, t, 60, audience), entity.getUUID());
 
 ### 예제 실행
 
-1. Java 25, Minecraft Java 26.3 전용 Fabric 서버의 `mods/`에 Fabric API, Polymer Bundled, 0.18 엔진과 예제 JAR을 각각 한 번씩 넣는다. 예제는 운영자용이다. Polymer가 내보낸 팩을 외부 호스트에서 제공한다.
+1. Java 25, Minecraft Java 26.3 전용 Fabric 서버의 `mods/`에 Fabric API, Polymer Bundled, 0.19 엔진과 예제 JAR을 각각 한 번씩 넣는다. 예제는 운영자용이다. Polymer가 내보낸 팩을 외부 호스트에서 제공한다.
 2. 북쪽(−Z)으로 13블록 이상, 좌우 8블록, 높이 9블록 이상 비어 있는 평지에서 북쪽을 본다. `/qfxexample puzzle`은 명령 실행 위치를 기준으로 한 사람에게만 장면을 띄운다. 지형과 인벤토리를 변경하지 않는다. 다른 사람과 함께 조작하는 예제는 아니다.
 3. 왼쪽이나 오른쪽 조형물을 향해 웅크렸다 일어나면 선택한 조형물이 30° 회전한다. 눈높이에서 약간 위를 보면 두 조형물이 보인다. 한 번 회전이 끝난 다음 입력한다. 관전자는 명령을 사용한다. `/qfxexample turn left`, `turn right`, `turn reset`, `turn status`도 같은 게임 상태를 사용한다.
 4. 황금선 안에 그림자를 맞춘다. 서버가 전체 마스크에서 94% 이상 일치하는 상태를 마지막 판정 후 8틱 유지하면 청록색으로 바뀌고 파동이 발생한다. `/qfxexample stop`으로 종료한다. 6,000틱 경과, 사망, 차원 이동, 재접속 시 장면을 정리한다.
@@ -205,6 +212,6 @@ unzip -p build/my-scene.zip qfx-rigs.json
 
 QFX는 `assets/minecraft/shaders/core/item.vsh`, `item.fsh` 및 `assets/minecraft/atlases/items.json`을 사용한다. 다른 모드가 같은 파일을 바꾸면 최종 Polymer ZIP에서 실제 셰이더와 아틀라스 소스를 비교한다. 별도의 후처리 패킷을 쓰는 기능과도 카메라 소유권을 맞춘다.
 
-`minigame-lib 2.4.1+26.3`의 DisplayHud를 함께 쓰면 팩 생성 중 기존 HUD 정점 처리를 유지하고 나머지 아이템에 QFX 디스패치를 적용한다. 로그에서 `QFX composed DisplayHud and world item shaders`를 확인한다. 화면 고정 아이템이 카메라를 따라 움직이지 않는지, QFX만 종료해도 HUD가 유지되는지 테스트한다. 다른 버전·셰이더의 자동 합성은 보장하지 않는다. 특히 GameTime을 바꾸는 선택형 FOV 효과는 포즈와 충격파의 시계를 함께 확인한다.
+내장 DisplayHUD를 위해 팩 생성 중 기존 HUD 정점 처리를 유지하고 나머지 아이템에 QFX 디스패치를 적용한다. 로그에서 `QFX composed DisplayHud and world item shaders`를 확인한다. 화면 고정 아이템이 카메라를 따라 움직이지 않는지, QFX만 종료해도 HUD가 유지되는지 테스트한다. 다른 버전·셰이더의 자동 합성은 보장하지 않는다. 특히 GameTime을 바꾸는 선택형 FOV 효과는 포즈와 충격파의 시계를 함께 확인한다.
 
 독립 예제에서 운영자가 수면 위에서 `/qfxexample water` 또는 `/qfxexample mirror`를 실행하고 뒤로 물러난다. `stats`, `safe`, `high`, `stop`으로 개별 상태를 확인한다. 자동 종료는 600틱이다. 한 명만 선택하고 다른 계정에 표시가 없는지, 블록 수정 후 팩을 다시 받지 않는지, 종료·차원 변경 후 노드가 사라지는지 검사한다. 실클라이언트의 장면 캡처와 프레임 분포, 서버 틱을 구분해서 기록한다.

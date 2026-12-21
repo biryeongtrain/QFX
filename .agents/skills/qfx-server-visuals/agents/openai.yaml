@@ -1,4 +1,4 @@
 interface:
-  display_name: "QFX 서버사이드 비주얼"
-  short_description: "Fabric 26.3에서 QFX 리그, 조명, 그림자와 광학 퍼즐을 구현하고 검증합니다"
-  default_prompt: "$qfx-server-visuals로 서버 판정과 관객별 연출을 분리하고 QFX 광원, 그림자, Polymer 팩과 부하를 검증해 줘."
+  display_name: "QFX 서버사이드 비주얼과 음향"
+  short_description: "Fabric 26.3에서 QFX 광학, HUD, 시네마틱과 음악을 연동하고 검증합니다"
+  default_prompt: "$qfx-server-visuals로 QFX 0.19의 관객별 화면과 소리를 구현하고 Polymer 팩, 카메라 복원과 프레임 시간을 확인해 줘."

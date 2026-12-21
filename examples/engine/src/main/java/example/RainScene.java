@@ -117,7 +117,7 @@ public final class RainScene implements ModInitializer {
                 });
                 command.then(Commands.literal("turn").then(cmd));
             }
-            for(String action:List.of("puzzle","puzzle_demo","prism","prism_water","prepare","water","mirror","lamps","left","right","sweep","duo","pair","wall","shadows_on","shadows_off","stats","safe","high","show","stop")){
+            for(String action:List.of("media","puzzle","puzzle_demo","prism","prism_water","prepare","water","mirror","lamps","left","right","sweep","duo","pair","wall","shadows_on","shadows_off","stats","safe","high","show","stop")){
                 command.then(Commands.literal(action).executes(ctx->{
                     var source=ctx.getSource();
                     var player=source.getPlayerOrException();
@@ -135,6 +135,19 @@ public final class RainScene implements ModInitializer {
                                 runs.put(player,new Run(scene,fx.now()+life,game));
                             }catch(RuntimeException e){scene.close();throw e;}
                         }
+                        case "media" -> {
+                            // Layer a camera and a dialogue over the same audience's world effects.
+                            var media=Qfx.media(source.getServer());
+                            var shot=kim.biryeong.minigamelib.cinematic.CinematicBuilder.scene("rain")
+                                .dimension(player.level().dimension()).duration(280).letterbox()
+                                .shot(0, keys -> keys.key(0,pos.x-2,pos.y+2.3,pos.z,196,8).fov(74).smooth()
+                                    .key(150,pos.x,pos.y+1.6,pos.z,180,5).fov(56).smooth()
+                                    .key(279,pos.x+2,pos.y+2.3,pos.z,164,8).fov(74))
+                                .dialogue(18, d -> d.say("월광",null,"물결이 잦아들면, 빛은 어디에 남을까.")
+                                    .color(0x8cdeff).duration(190));
+                            if(media.music().catalog().playlists().containsKey("all"))shot.music(0,"all");
+                            media.cinematics().play(shot.build(),List.of(player));
+                        }
                         case "prepare" -> fx.prepare(player);
                         case "lamps" -> lamps(player,new Point(pos.x,pos.y,pos.z));
                         case "left","right","sweep","duo","pair","wall" ->
@@ -143,7 +156,7 @@ public final class RainScene implements ModInitializer {
                         case "show" -> fx.quality(player,BudgetModel.Tier.SHOW,false);
                         case "safe" -> fx.quality(player,BudgetModel.Tier.SAFE,true);
                         case "high" -> fx.quality(player,BudgetModel.Tier.HIGH,false);
-                        case "stop" -> stop(player);
+                        case "stop" -> { Qfx.media(source.getServer()).cinematics().stop(player); stop(player); }
                     }
                     source.sendSuccess(()->Component.literal(player.getPlainTextName()+" "+fx.stats(player)),false);
                     return 1;

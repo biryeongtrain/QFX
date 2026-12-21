@@ -31,7 +31,7 @@ final class View implements AutoCloseable {
     }
     View(ServerPlayer viewer){p=viewer;}
     private void send(Packet<?> packet){
-        p.connection.send(packet);
+        kim.biryeong.minigamelib.cinematic.CameraViews.send(p,packet);
         packets++;
     }
     // ItemStack data components are shallow-copied. Netty can still be encoding this list
@@ -61,8 +61,8 @@ final class View implements AutoCloseable {
         }
         n.colors=payload.colors();n.asset=asset;
     }
-    void shadows(Vec3 at,List<ShadowSet.Pose> poses){
-        put("lens","lens",at,ShadowSet.encode(at,poses,Qfx.packs.rigs));
+    void shadows(Vec3 at,List<ShadowSet.Pose> poses,int composition){
+        put("lens","lens",at,ShadowSet.encode(at,poses,Qfx.packs.rigs,composition));
     }
     void releaseShadows(){
         drop("lens");
@@ -79,7 +79,7 @@ final class View implements AutoCloseable {
         var ids=new ArrayList<>(p.getPostEffects());
         chain=Identifier.parse("qfx:"+first);
         ids.add(chain);for(String id:extra)ids.add(Identifier.parse("qfx:"+id));
-        p.connection.send(new ClientboundPostEffectsPacket(ids));
+        kim.biryeong.minigamelib.cinematic.CameraViews.send(p,new ClientboundPostEffectsPacket(ids));
         packets++;
     }
     void grade(String effect){
@@ -87,7 +87,7 @@ final class View implements AutoCloseable {
         if(Objects.equals(chain,id))return;
         var ids=new ArrayList<>(p.getPostEffects());
         if(id!=null)ids.add(id);
-        p.connection.send(new ClientboundPostEffectsPacket(ids));
+        kim.biryeong.minigamelib.cinematic.CameraViews.send(p,new ClientboundPostEffectsPacket(ids));
         chain=id;packets++;
     }
     void clearNodes(){

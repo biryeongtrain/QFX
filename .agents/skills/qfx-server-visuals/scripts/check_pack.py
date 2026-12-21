@@ -142,7 +142,34 @@ def verify_vertex(source, merged, require_hud):
     return "DisplayHud+QFX"
 
 
-def verify_output(source, path, require_hud, optical_shaders):
+def verify_media(pack, files):
+    vertex = pack.read("assets/minecraft/shaders/core/text.vsh")
+    fragment = pack.read("assets/minecraft/shaders/core/text.fsh")
+    require(b"qfxPages" in vertex and b"qfxReserved" in fragment, "QFX text data guard missing")
+    require(b"rgbmap_decode(" in fragment and b"//%CASES%" not in fragment, "incomplete RGB/ShaderFX shader")
+    root = "assets/minigamelib/"
+    for font in ("dialogue", "dialogue_name", "dialogue_text", "fx", "transition"):
+        providers = json.loads(pack.read(root + "font/" + font + ".json"))["providers"]
+        require(isinstance(providers, list) and providers, f"empty font {font}")
+    manifest = root + "sounds.json"
+    sounds = json.loads(pack.read(manifest)) if manifest in files else {}
+    tracks = 0
+    for key, event in sounds.items():
+        if not key.startswith("music/track_"):
+            continue
+        require(event["sounds"], f"empty event {key}")
+        for sound in event["sounds"]:
+            require(sound["name"] == "minigamelib:" + key and sound.get("stream") is True,
+                    f"invalid streaming track {key}")
+            with pack.open(root + "sounds/" + key + ".ogg") as audio:
+                require(audio.read(4) == b"OggS", f"invalid OGG header {key}")
+        tracks += 1
+    require(tracks or not any(n.startswith(root + "sounds/music/track_") for n in files),
+            "missing music manifest entries")
+    print(f"Media fonts=5 streaming_tracks={tracks}")
+
+
+def verify_output(source, path, require_hud, optical_shaders, require_media):
     sha = digest(path, "sha1")
     match = re.fullmatch(r"resources\+([0-9a-fA-F]{40})\.zip", path.name)
     require(not match or sha == match.group(1).lower(), "file name and served SHA-1 differ")
@@ -151,8 +178,11 @@ def verify_output(source, path, require_hud, optical_shaders):
         leaked = PRIVATE.intersection(files)
         require(not leaked, f"exposed server indexes {sorted(leaked)}")
         protected = [n for n in files if n.startswith("assets/qfx/") or n in (ATLAS, VERTEX, FRAGMENT, HEADER)]
+        if require_media:
+            protected.extend(n for n in files if n.startswith(("assets/minigamelib/", "assets/minecraft/shaders/core/text.")))
+            verify_media(merged, files)
         require(len(set(protected)) == len(protected), "duplicate protected entries")
-        mode = verify_vertex(source, merged, require_hud)
+        mode = verify_vertex(source, merged, require_hud or require_media)
         missing = sources(source) - sources(merged)
         require(not missing, f"lost {len(missing)} atlas sources")
         overrides = {}
@@ -196,7 +226,7 @@ def check(args):
             section(pack.read(VERTEX).decode(), key)
         print(f"clips={len(clips)} shadows={len(shadows)} atlas_sources={len(sources(pack))}")
         if args.polymer:
-            verify_output(pack, args.polymer, args.require_displayhud, args.optical_shaders)
+            verify_output(pack, args.polymer, args.require_displayhud, args.optical_shaders, args.require_media)
         print("OK" if args.polymer else "OK source only (no Polymer comparison)")
 
 
@@ -205,14 +235,17 @@ if __name__ == "__main__":
     parser.add_argument("jar", type=Path)
     parser.add_argument("--engine-pack", type=Path, help="ZIP used by -Dqfx.enginePack")
     parser.add_argument("--polymer", type=Path, help="actual generated/served ZIP")
+    parser.add_argument("--require-media", action="store_true", help="check 0.19 DisplayHUD, fonts, RGB/FX and streamed music")
     parser.add_argument("--require-displayhud", action="store_true", help="require the known merged shader")
     parser.add_argument("--require-chroma", action="store_true", help="require QFX 0.16+ light API, assets and post effects")
-    parser.add_argument("--require-optics", action="store_true", help="require standalone 0.18.2 optical and shadow assets")
+    parser.add_argument("--require-optics", action="store_true", help="require standalone 0.18.3+ optical and shadow assets")
     parser.add_argument("--optical-shaders", type=Path, metavar="DIR",
                         help="compare both optical fragment shaders to independently generated host references")
     options = parser.parse_args()
     if options.optical_shaders and not (options.polymer and options.require_optics):
         parser.error("--optical-shaders needs --polymer and --require-optics")
+    if options.require_media and not options.polymer:
+        parser.error("--require-media needs --polymer")
     if options.require_displayhud and not options.polymer:
         parser.error("--require-displayhud needs --polymer")
     try:

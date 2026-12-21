@@ -64,7 +64,7 @@ void main(){
               && (head.g&63)*12<dims.x ? head.g : 0;
     // Leave room for gl_Position on drivers counting it in the vertex output budget.
     // Zero still means invalid. The other 256 values encode valid plus the full flag byte.
-    optics=vec4(value(13),value(14),valid?tag.b:0.,valid?float(lampFlags+1):0.);
+    optics=vec4(value(13),value(14),valid?tag.b:0.,valid?float(lampFlags+1)+tag.g/256.:0.);
 #ifdef TERRAIN
     control=readPixel(96);
 #endif

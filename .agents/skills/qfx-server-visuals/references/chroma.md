@@ -1,10 +1,10 @@
-# QFX 0.18.2 · Chroma 조명
+# QFX 0.19.0 · Chroma 조명
 
-[0.18.2 설치와 장면 예제](integration.md)에서 시작한다. QFX가 [Chroma 26.3](https://github.com/JagerMeistars/Chroma/releases/tag/26.3)의 일부를 서버 팩에 통합했다. 별도 Chroma 모드나 원본 팩을 추가하지 않는다. Polymer가 합성한 최종 ZIP을 기존 공급자로 제공하고 `licenses/chroma-MIT.txt`를 유지한다. 클라이언트가 팩을 사용하면 보인다. 팩 수락을 입장 조건으로 삼지 않는다.
+[0.19.0 설치와 장면 예제](integration.md)에서 시작한다. QFX가 [Chroma 26.3](https://github.com/JagerMeistars/Chroma/releases/tag/26.3)의 일부를 서버 팩에 통합했다. 별도 Chroma 모드나 원본 팩을 추가하지 않는다. Polymer가 합성한 최종 ZIP을 기존 공급자로 제공하고 `licenses/chroma-MIT.txt`를 유지한다. 클라이언트가 팩을 사용하면 보인다. 팩 수락을 입장 조건으로 삼지 않는다.
 
 ## 공격과 광원 선택
 
-| 원하는 연출 | 0.18.2에서 사용할 호출 |
+| 원하는 연출 | 0.19.0에서 사용할 호출 |
 |---|---|
 | 무기가 닿는 순간 지형·갑옷을 비춤 | `scene.impact(id, hitTick, hit, seed, viewers)`. 청색 광원은 접점 위 1.16블록에 생겨 15틱 동안 감쇠한다. 타격 효과 전체는 24틱이다. `seed`는 색상 인자가 아니다. |
 | 광역 공격의 앞쪽이 이동하며 빛남 | `scene.wave(nextId, hitTick, hit, radius, viewers)`. 같은 접점과 틱, 다른 ID로 예약한다. 16틱간 반경 0.125~24블록까지 수평으로 퍼진다. |
@@ -44,7 +44,7 @@ var body = scene.caster(new Tracks.Scope(9, now, 40, viewers), entityId);
 - 이동은 점광원만 가능하다. 각 축 변위의 절댓값은 15.875블록 이하, 1/8블록 단위, 1~255틱이다. 이동 경로를 여러 구간으로 나누면 구간마다 새 ID를 쓴다.
 - QFX 리그는 자동 투영된다. 생명체는 `caster`로 등록한 대상 중 추적·가시성·생존·32블록 조건을 통과한 최대 16개를 캡슐로 처리한다. 장비나 몸의 정확한 실루엣으로 채점하지 않는다.
 - `fx.chromaShadows(p, false)`는 관객별 차광 전송을 끈다. `-Dqfx.chromaShadows=false`는 전역 차광을 끈다. 비공개 지형은 반사와 차광을 모두 끄고 숨길 광로 자체도 등록하지 않는다. 지형 변경 경로를 우회한 호스트는 `Qfx.changed(level, pos)`를 서버 스레드에서 호출한다.
-- RenderScale 사용 시 0.18.2의 `blit_screen.fsh`와 차광 격자를 확인한다. Danmo 고정 배율 검증 범위는 Vulkan 75·100%, OpenGL 50·100%다. FSR, 동적 배율, 다른 셰이더팩은 별도 확인한다. 광선 자체와 기믹용 직접광은 [광학 판정](optics.md)을 따른다.
+- RenderScale 사용 시 0.18.2의 `blit_screen.fsh`와 차광 격자를 확인한다. 0.18.2 당시 Danmo 고정 배율 검증 범위는 Vulkan 75·100%, OpenGL 50·100%다. FSR, 동적 배율, 다른 셰이더팩은 별도 확인한다. 광선 자체와 기믹용 직접광은 [광학 판정](optics.md)을 따른다.
 
 ## 수면 반사
 

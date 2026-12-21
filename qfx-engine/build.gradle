@@ -3,6 +3,7 @@ plugins {
     id 'java-library'
     id 'maven-publish'
 }
+loom { accessWidenerPath = file("src/main/resources/qfx.accesswidener") }
 group = rootProject.group
 version = rootProject.qfxEngineVersion
 
@@ -14,11 +15,30 @@ repositories {
     maven { url = 'https://maven.fabricmc.net/' }
     mavenCentral()
 }
+// Compile against the same Polymer APIs supplied by the server bundle.
+configurations { polymerBundle { transitive = false } }
+def polymerApi = tasks.register('unpackPolymer', Sync) {
+    from { zipTree(configurations.polymerBundle.singleFile) }
+    include 'META-INF/jars/*.jar'
+    into layout.buildDirectory.dir('polymer-api')
+}
 dependencies {
+    polymerBundle 'eu.pb4:polymer-bundled:0.18.8+26.3'
+    def polymer = files(fileTree(layout.buildDirectory.dir('polymer-api')) { include '**/*.jar' }).builtBy(polymerApi)
+    compileOnly polymer
+    testImplementation polymer
+    ['eu.pb4:map-canvas-api:0.9.1+26.2', 'net.kyori:adventure-platform-fabric:7.2.0'].each { module ->
+        include module
+        compileOnly module
+        testImplementation module
+    }
+    ['adventure-api', 'adventure-text-minimessage'].each { name ->
+        compileOnly "net.kyori:${name}:5.2.0"
+        testImplementation "net.kyori:${name}:5.2.0"
+    }
     minecraft 'com.mojang:minecraft:26.3'
     // Host mods provide these. Never shade game, loader, Fabric API or Polymer.
-    ['net.fabricmc:fabric-loader:0.20.1', 'net.fabricmc.fabric-api:fabric-api:0.164.0+26.3',
-     'eu.pb4:polymer-autohost:0.18.8+26.3'].each { module ->
+    ['net.fabricmc:fabric-loader:0.20.1', 'net.fabricmc.fabric-api:fabric-api:0.164.0+26.3'].each { module ->
         compileOnly module
         testImplementation module
     }
@@ -41,9 +61,10 @@ tasks.register('bakeEngine', Exec) {
     outputs.file(archive)
     commandLine compiler.get(), 'tools/bake.py', client.get(), '--engine', archive.get().asFile
 }
-tasks.named('jar') { from(rootProject.file('licenses/chroma-MIT.txt')) { into 'META-INF/licenses' } }
-tasks.named('sourcesJar') { from(rootProject.file('licenses/chroma-MIT.txt')) { into 'META-INF/licenses' } }
+
+tasks.named('sourcesJar') { from(rootProject.file('licenses')) { include 'chroma-MIT.txt','minigame-lib-*'; into 'META-INF/licenses' } }
 processResources {
+    from(rootProject.file('licenses')) { include 'chroma-MIT.txt','minigame-lib-*'; into 'META-INF/licenses' }
     dependsOn 'bakeEngine'
     from archive
     inputs.property 'version', project.version
@@ -59,7 +80,7 @@ def authoring = tasks.register('authoringZip', Zip) {
         include 'tools/chroma/*.glsl','tools/chroma/*.fsh','licenses/chroma-MIT.txt'
         include 'tools/shaders/*.glsl','tools/shaders/*.vsh','tools/shaders/*.fsh'
         include 'rigs/aster.glb','rigs/helix.bbmodel','rigs/orbit.bbmodel','rigs/solstice.glb'
-        include 'ENGINE.md', 'examples/engine/src/**','examples/engine/build.gradle','examples/engine/settings.gradle'
+        include 'ENGINE.md','MEDIA.md','THIRD-PARTY.md','licenses/minigame-lib-*', 'examples/engine/src/**','examples/engine/build.gradle','examples/engine/settings.gradle'
     }
     from(rootDir) { include 'examples/engine/auto-host.external.json' }
 }
@@ -71,7 +92,7 @@ publishing {
             artifact authoring
             pom {
                 name = 'QFX Engine'
-                description = 'Server-only Fabric 26.3 visual scenes, GPU animation, optical puzzles, Chroma light shadows, particles and reflections. Requires Fabric API and Polymer AutoHost 0.18.8+26.3.'
+                description = 'Server-only Fabric 26.3 visual scenes, GPU animation, optical puzzles, Chroma light shadows, particles, reflections, HUD, cinematic cameras and music. Requires Fabric API and Polymer AutoHost 0.18.8+26.3.'
             }
         }
     }

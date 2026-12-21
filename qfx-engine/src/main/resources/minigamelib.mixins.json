@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "kim.biryeong.minigamelib.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ViewConnectionMixin",
+    "ViewInputMixin",
+    "ViewPlayerMixin",
+    "ViewEntityMixin",
+    "ViewChunkSenderMixin",
+    "ChunkMapAccessor",
+    "ChunkMapViewDistanceAccessor",
+    "EntityDataAccessor",
+    "ViewChunkUpdatesMixin",
+    "ViewWorldEventsMixin",
+    "ViewBroadcastMixin",
+    "ViewEntityEventsMixin",
+    "ChunkSenderAccessor",
+    "MapRemovalMixin",
+    "HudPassengerMixin"
+  ],
+  "client": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

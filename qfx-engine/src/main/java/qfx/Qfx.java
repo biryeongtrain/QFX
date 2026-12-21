@@ -22,6 +22,12 @@ public final class Qfx implements ModInitializer {
     static final Packs packs=new Packs();
     private static volatile EffectBus current;
 
+    /** Per-server cinematic, editor and music services. Call on the server thread. */
+    public static kim.biryeong.minigamelib.MinigameLib media(MinecraftServer server){
+        effects(server);
+        return kim.biryeong.minigamelib.MinigameLib.get(server);
+    }
+
     /** Obtain the active server's bus on its game thread after SERVER_STARTING. */
     public static EffectBus effects(MinecraftServer server){
         var bus=effects();
@@ -43,6 +49,7 @@ public final class Qfx implements ModInitializer {
         }
     }
     @Override public void onInitialize(){
+        new kim.biryeong.minigamelib.MinigameLibInitializer().onInitialize();
         packs.register();
         ServerChunkEvents.CHUNK_LOAD.register((world,chunk,generated)->{occlusion.chunk(world,chunk.getPos().x(),chunk.getPos().z());LoadedOptics.chunk(world,chunk.getPos().x(),chunk.getPos().z());});
         ServerChunkEvents.CHUNK_UNLOAD.register((world,chunk)->{occlusion.chunk(world,chunk.getPos().x(),chunk.getPos().z());LoadedOptics.chunk(world,chunk.getPos().x(),chunk.getPos().z());});

@@ -62,20 +62,25 @@ final class Packs implements AutoCloseable {
         if(!missing.isEmpty())throw new IOException("Rebake -Dqfx.enginePack with QFX 0.18 tools. Missing "+missing);
     }
     private static void contribute(ResourcePackBuilder builder){
-        try(var input=resource()){
+        try(var input=resource();var template=Packs.class.getResourceAsStream("/minigamelib/shaders/displayhud.vsh")){
+            String hud=new String(Objects.requireNonNull(template).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            for(String notice:List.of("minigame-lib-AGPL-3.0.txt","minigame-lib-NOTICES.md")){
+                try(var stream=Packs.class.getResourceAsStream("/META-INF/licenses/"+notice)){
+                    if(stream==null || !builder.addData("licenses/"+notice,stream.readAllBytes()))
+                        throw new IOException("Cannot include "+notice);
+                }
+            }
+            for(String font:List.of("OFL-LibreBaskerville.txt","OFL-Pretendard.txt")){
+                try(var stream=Packs.class.getResourceAsStream("/minigamelib/fonts/"+font)){
+                    if(stream==null || !builder.addData("licenses/"+font,stream.readAllBytes()))
+                        throw new IOException("Cannot include "+font);
+                }
+            }
             int count=merge(input,(path,data)->{
                 if(path.equals(ItemShader.VERTEX)){
-                    String host=builder.getStringData(path);
-                    if(host!=null){
-                        if(ItemShader.displayHud(host)){
-                            data=ItemShader.combine(host,data);
-                            Qfx.LOG.info("QFX composed DisplayHud and world item shaders");
-                        }else{
-                            Qfx.LOG.warn("QFX replaces an unrecognized item vertex shader. Check the final Polymer pack.");
-                        }
-                    }
-                }else if(path.equals(ItemShader.FRAGMENT)&&builder.getResource(path)!=null){
-                    Qfx.LOG.warn("QFX replaces another item fragment shader. Check the final Polymer pack.");
+                    String previous=builder.getStringData(path);
+                    data=ItemShader.combine(previous==null?hud:previous,data);
+                    Qfx.LOG.info("QFX composed DisplayHud and world item shaders");
                 }
                 return builder.addData(path,data);
             });

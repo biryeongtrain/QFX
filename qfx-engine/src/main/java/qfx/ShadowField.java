@@ -132,6 +132,7 @@ final class ShadowField {
     private Vec3 anchor,seed;
     private long revision;
     private int count;
+    int overlayPages(){return area==null?-1:count;}
     private boolean pending;
 
     ShadowField(View view,Cache cache){this.view=view;this.cache=cache;}

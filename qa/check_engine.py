@@ -4,14 +4,23 @@ from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
 client=Path(sys.argv[1]) if len(sys.argv)>1 else Path.home()/'.gradle/caches/fabric-loom/26.3/minecraft-client.jar'
-jar=Path(sys.argv[2]) if len(sys.argv)>2 else root/'qfx-engine/build/libs/qfx-engine-0.18.2+26.3.jar'
+jar=Path(sys.argv[2]) if len(sys.argv)>2 else root/'qfx-engine/build/libs/qfx-engine-0.19.0+26.3.jar'
 with zipfile.ZipFile(jar) as z:
     assert z.testzip() is None
     info=json.loads(z.read('fabric.mod.json'))
     assert info['id']=='qfx-engine' and info['environment']=='server' and 'polymer-autohost' in info['depends']
     assert info['entrypoints']=={'main':['qfx.Qfx']}
     assert [n for n in z.namelist() if n.endswith('.zip')]==['qfx-engine.zip']
-    assert 'jars' not in info and not any(n.startswith(('data/','config/','net/','eu/')) for n in z.namelist())
+    if info['version'].startswith('0.19.'):
+        deps={entry['file'] for entry in info['jars']}
+        assert deps=={n for n in z.namelist() if n.endswith('.jar')} and len(deps)==2
+        assert all(any(n.startswith('META-INF/jars/'+prefix) for n in deps) for prefix in ('map-canvas-api-', 'adventure-platform-fabric-'))
+        assert info['breaks']['minigamelib']=='*' and info['accessWidener'] in z.namelist()
+        for name in ('MinigameLib','cinematic/CinematicService','music/MusicService','displayhud/DisplayHudManager','shaderfx/api/ShaderEffects'):
+            assert 'kim/biryeong/minigamelib/'+name+'.class' in z.namelist()
+    else:
+        assert 'jars' not in info
+    assert not any(n.startswith(('data/','config/','net/','eu/')) for n in z.namelist())
     assert set(json.loads(z.read('qfx-engine.mixins.json'))['mixins'])=={'ItemAccess','SurfaceChanges'}
     archive=z.read('qfx-engine.zip')
 with zipfile.ZipFile(client) as game,zipfile.ZipFile(io.BytesIO(archive)) as pack,tempfile.TemporaryDirectory() as work:
@@ -25,7 +34,7 @@ with zipfile.ZipFile(client) as game,zipfile.ZipFile(io.BytesIO(archive)) as pac
     assert set(clips)|{'warden'}==set(lights)
     assert all('assets/qfx/items/rig/'+k+'.json' in names for k in clips)
     assert all('assets/qfx/items/'+k+'.json' in names for k in ['lens','surface','wave','rain_512','impact_128'])
-    if info['version'].startswith(('0.17.','0.18.')):
+    if info['version'].startswith(('0.17.','0.18.','0.19.')):
         import struct
         assert all('assets/qfx/items/occlusion/'+str(i)+'.json' in names for i in range(64))
         assert {'assets/qfx/items/shade_grid.json','assets/qfx/items/shade_bodies.json'} <= names
@@ -38,7 +47,7 @@ with zipfile.ZipFile(client) as game,zipfile.ZipFile(io.BytesIO(archive)) as pac
             assert b'qfx:chroma_pose' in pack.read(f'assets/qfx/post_effect/{chain}.json')
             src=pack.read(f'assets/qfx/shaders/post/{chain}.fsh')
             assert b'#define LOCAL_SHADOWS' in src and b'shadeWall(' in src and b'shadePose(' in src
-    if info['version'].startswith('0.18.'):
+    if info['version'].startswith(('0.18.','0.19.')):
         for bank,length in [('frame',160),('mask',96),('rays',128)]:
             assert len(json.loads(pack.read(f'assets/qfx/items/optical_{bank}.json'))['model']['tints'])==length
         for mode in ['cast','live']:
@@ -57,6 +66,19 @@ with zipfile.ZipFile(client) as game,zipfile.ZipFile(io.BytesIO(archive)) as pac
     import contextlib
     with contextlib.ExitStack() as opened:
         actual=opened.enter_context(zipfile.ZipFile(sys.argv[3])) if len(sys.argv)>3 else pack
+        if len(sys.argv)>3 and info['version'].startswith('0.19.'):
+            assert len(actual.namelist())==len(set(actual.namelist()))
+            assert not any(n.startswith(('qfx-rigs','qfx-shadow','config/')) for n in actual.namelist())
+            for file in ('minigame-lib-AGPL-3.0.txt','minigame-lib-NOTICES.md','OFL-Pretendard.txt','OFL-LibreBaskerville.txt'):
+                assert actual.read('licenses/'+file)
+            assert actual.read('assets/minigamelib/font/dialogue.json')
+            prefix='assets/minecraft/shaders/core/'
+            for stage in ('item.vsh','item.fsh','text.vsh','text.fsh'):
+                assert actual.read(prefix+stage).count(b'void main()')==1
+            assert b'qfxHostItem()' in actual.read(prefix+'item.vsh')
+            text=actual.read(prefix+'text.fsh')
+            assert b'rgbmap_decode' in text and b'qfxReserved' in text and b'//%CASES%' not in text
+            print('Media shaders and notices OK')
         def load_header(m):
             key='assets/minecraft/shaders/include/'+m[1]
             return expand((actual if key in actual.NameToInfo else game).read(key).decode())

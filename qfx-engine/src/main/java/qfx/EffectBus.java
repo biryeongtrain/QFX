@@ -19,6 +19,8 @@ public final class EffectBus implements Tracks.Engine {
     private record SlotData(Object value,Vec3 origin,long start,Chroma.Source source) {}
     private static final class Watcher {
         final long epoch;
+        int shaderOffset;
+        kim.biryeong.minigamelib.cinematic.CameraViewSession session;
         final View view;
         Tier tier=Tier.HIGH;
         boolean quiet,lit,shadows=true;
@@ -55,6 +57,7 @@ public final class EffectBus implements Tracks.Engine {
             view.releaseShadows();
         }
         void reset(){
+            if(session!=null)session.overlay().worldPages(-2,-2);
             unbind();
             optical.clear();opticalSlot=null;
             casters.clear();bodies.clear();
@@ -80,6 +83,7 @@ public final class EffectBus implements Tracks.Engine {
                 else view.drop("lens");
             }
             items.remove(slot);stableIds.remove(slot);
+            if(items.isEmpty()&&session!=null){session.overlay().worldPages(-2,-2);session=null;}
             if(lit&&items.isEmpty()){
                 occlusion.clear();view.drop("chroma");view.releaseShadows();
                 lit=false;sentLights=List.of();sentAnchor=null;
@@ -280,17 +284,26 @@ public final class EffectBus implements Tracks.Engine {
     }
     private void project(Watcher w,long tick,boolean pressure){
         var p=w.view.p;
+        var session=kim.biryeong.minigamelib.cinematic.CameraViews.get(p);
+        if(w.session!=session){ w.reset(); w.session=session; }
+        if(session!=null && session.level()!=p.level()){
+            if(w.lit||w.optical.active()||!w.shown.isEmpty()||w.surface!=null)w.reset();
+            return;
+        }
+        var eye=session==null?p.position():session.position();
+        int offset=kim.biryeong.minigamelib.camera.api.CameraEffects.clockOffset(p,tick);
+        if(w.shaderOffset!=offset){w.sentTier=null;w.shaderOffset=offset;}
         Tier tier=w.tier;
         if(tier==Tier.VANILLA||tier==Tier.SAFE){if(w.lit||w.optical.active()||!w.shown.isEmpty()||w.surface!=null)w.reset();return;}
         var candidates=new ArrayList<Plan02.Actor>();
         w.items.forEach((key,data)->{
-            if(data.value instanceof Motion)candidates.add(new Plan02.Actor(w.stableIds.get(key),w.epoch,true,false,p.position().distanceTo(data.origin)));
+            if(data.value instanceof Motion)candidates.add(new Plan02.Actor(w.stableIds.get(key),w.epoch,true,false,eye.distanceTo(data.origin)));
         });
         var plan=Plan02.plan(candidates,w.epoch,tier,candidates.size()>6,pressure,true,w.quiet);
         int free=plan.burst(),rain=plan.weather();
         // Reserve a ring before choosing the 512-quad impact variant, independent of submission order.
         boolean ring=!w.quiet&&free>=128&&w.items.values().stream()
-            .anyMatch(it->it.value instanceof Wave&&p.position().distanceToSqr(it.origin)<1024);
+            .anyMatch(it->it.value instanceof Wave&&eye.distanceToSqr(it.origin)<1024);
         if(ring)free-=128;
         boolean camera=!pressure;
         boolean cast=camera&&(!plan.hero().isEmpty()||!plan.medium().isEmpty());
@@ -307,7 +320,7 @@ public final class EffectBus implements Tracks.Engine {
         for(var entry:w.items.entrySet()){
             Slot k=entry.getKey();SlotData it=entry.getValue();
             if(it.value instanceof Optical track){
-                if(camera&&bench==null&&p.position().distanceToSqr(it.origin)<=64*64){
+                if(camera&&bench==null&&eye.distanceToSqr(it.origin)<=64*64){
                     bench=track.bench();
                     bench.advance(tick);
                     opticalSlot=k;opticalOrigin=it.origin;
@@ -320,16 +333,16 @@ public final class EffectBus implements Tracks.Engine {
             }
             if(it.value instanceof EntityCaster e){w.bodies.add(e.entity());continue;}
             if(w.lights.size()<cap && it.source!=null && (!w.quiet || it.value instanceof Light)
-                    && !it.source.expired(tick) && p.position().distanceToSqr(it.origin)<=64*64)
+                    && !it.source.expired(tick) && eye.distanceToSqr(it.origin)<=64*64)
                 w.lights.add(it.source);
             if(it.value instanceof Light || it.value instanceof MovingPoint)continue;
             long stable=w.stableIds.get(k);
-            int word=Plan02.word(7,it.start,(int)stable);
+            int word=Plan02.word(7,it.start+offset,(int)stable);
             String asset=null;
             boolean shadow=false;
             if(it.value instanceof Surface field){
                 // One camera header per viewer. The earliest active surface wins.
-                if(camera&&surface==null&&p.position().distanceToSqr(it.origin)<=64*64){
+                if(camera&&surface==null&&eye.distanceToSqr(it.origin)<=64*64){
                     surface=k;
                     if(!k.equals(w.surfaceSlot)){
                         w.unbind();
@@ -346,19 +359,19 @@ public final class EffectBus implements Tracks.Engine {
                 var clip=Qfx.packs.rigs.find(m.action().actor().rig(),m.action().clip());
                 if(clip!=null){
                     if(plan.hero().contains(stable)||(plan.medium().contains(stable)&&clip.triangles()<=2048)){
-                        asset=clip.model();word=Plan02.word(12,it.start,(int)stable);
+                        asset=clip.model();word=Plan02.word(12,it.start+offset,(int)stable);
                         shadow=!pressure&&plan.hero().contains(stable);
                     }
                 }else
                 if(plan.hero().contains(stable))asset="actor/v2";
                 else if(plan.medium().contains(stable))asset="actor/lod";
-            }else if(it.value instanceof Wave wave&&(ring||free>=128)&&p.position().distanceToSqr(it.origin)<1024){
-                asset="wave";word=wave.word(it.start);
+            }else if(it.value instanceof Wave wave&&(ring||free>=128)&&eye.distanceToSqr(it.origin)<1024){
+                asset="wave";word=wave.word(it.start+offset);
                 if(ring)ring=false;else free-=128;
-            }else if(it.value instanceof Cue c && free>=128&&tick-it.start<24&&p.position().distanceToSqr(it.origin)<1024){
+            }else if(it.value instanceof Cue c && free>=128&&tick-it.start<24&&eye.distanceToSqr(it.origin)<1024){
                 int n=free>=512?512:128;free-=n;
-                asset="impact_"+n;word=Plan02.word(11,it.start,c.seed());
-            }else if(it.value instanceof Particles t && rain>=512&&p.position().distanceToSqr(it.origin)<1024){
+                asset="impact_"+n;word=Plan02.word(11,it.start+offset,c.seed());
+            }else if(it.value instanceof Particles t && rain>=512&&eye.distanceToSqr(it.origin)<1024){
                 int n=Integer.highestOneBit(Math.min(rain,t.emitter().tierCap()));
                 if(n>=512){asset="rain_"+n;rain-=n;word=t.emitter().seed()&65535;}
             }
@@ -388,7 +401,13 @@ public final class EffectBus implements Tracks.Engine {
         if(w.surface!=null || !poses.isEmpty() || w.lit || bench!=null){
             String chain=w.surface!=null?"live":"cast";
             w.view.grade(bench==null?chain:"optical_"+chain);
-            w.view.shadows(anchor,poses);
+            w.view.shadows(anchor,poses,session==null?0:session.overlay().composition());
         }else if(hadShadows || wasLit)w.view.releaseShadows();
+        if(session!=null){
+            boolean lens=w.surface!=null||!poses.isEmpty()||w.lit||bench!=null;
+            int bottom=w.surface!=null?Math.min(128,w.surface.field.palette.high):lens?-1:-2;
+            int top=bench!=null?64:w.lit?w.occlusion.overlayPages():-2;
+            session.overlay().worldPages(bottom,top);
+        }
     }
 }

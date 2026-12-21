@@ -40,6 +40,9 @@ final class Chroma {
         return encode(anchor,lamps,tier,false);
     }
     static List<Integer> encode(Vec3 anchor,List<Source> lamps,Tier tier,boolean shadows) {
+        return encode(anchor,lamps,tier,shadows,0);
+    }
+    private static List<Integer> encode(Vec3 anchor,List<Source> lamps,Tier tier,boolean shadows,int offset) {
         int cap=limit(tier);
         if(cap==0 || lamps.isEmpty())return List.of();
         var out=new ArrayList<Integer>(1+STRIDE*Math.min(lamps.size(),cap));
@@ -56,7 +59,7 @@ final class Chroma {
             out.add((lamp.shape()<<16)|axis(p.x));
             out.add((gain<<16)|axis(p.y));
             out.add((radius<<16)|axis(p.z));
-            out.add((lamp.life()<<16)|Math.floorMod(lamp.start(),24000));
+            out.add((lamp.life()<<16)|Math.floorMod(lamp.start()+offset,24000));
             out.add(lamp.shape()==MOVING?lamp.beat():(lamp.beat()<<16)|(yaw<<8)|pitch);
             if(++n==cap)break;
         }
@@ -68,7 +71,8 @@ final class Chroma {
         return submit(view,anchor,lamps,tier,false);
     }
     static boolean submit(View view,Vec3 anchor,List<Source> lamps,Tier tier,boolean shadows){
-        var data=ENABLED?encode(anchor,lamps,tier,shadows):List.<Integer>of();
+        var data=ENABLED?encode(anchor,lamps,tier,shadows,
+            kim.biryeong.minigamelib.camera.api.CameraEffects.clockOffset(view.p,view.p.level().getGameTime())):List.<Integer>of();
         if(data.isEmpty()){view.drop("chroma");return false;}
         int n=(data.size()-1)/STRIDE;
         view.put("chroma","chroma_"+(n<=4?4:n<=16?16:32),anchor,data);

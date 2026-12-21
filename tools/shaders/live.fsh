@@ -185,6 +185,7 @@ void main(){
     if(pixel.y<2&&pixel.x<162&&optics.w>.5)uv.y+=2./float(textureSize(MainSampler,0).y);
 #endif
     vec3 c=texture(MainSampler,uv).rgb;
+    vec3 beforeWorld=c;
 #ifdef HALF_FIELD
     float attenuation=0.;
 #endif
@@ -257,5 +258,15 @@ void main(){
     c=mix(c,c*c*(3.-2.*c),.24)+(l+.46*vec3(l.r,l.g*.57,l.b*.67))*.51;
     c*=1.-dot(uv-.5,uv-.5)*.82;c+=vec3(.006,.014,.028);
 #endif
+    // See-through cinema text is already in MainSampler. Keep reflection, light
+    // and grading out of the bars and the lower third while the dialogue fades.
+    int hud=int(fract(optics.w)*256.);
+    if(hud!=0){
+        float bars=float(hud>>4)/15.;
+        float box=float(hud&15)/15.;
+        float frame=1.-smoothstep(.095,.16,min(texCoord.y,1.-texCoord.y));
+        float caption=(1.-smoothstep(.23,.35,texCoord.y))*smoothstep(.18,.46,texCoord.x);
+        c=mix(c,beforeWorld,max(bars*frame,box*caption));
+    }
     fragColor=vec4(c,1.);
 }

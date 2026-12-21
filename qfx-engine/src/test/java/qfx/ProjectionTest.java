@@ -5,6 +5,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class ProjectionTest {
+    @Test void dialogueFadeUsesOnlyTheReservedHeaderByte(){
+        var anchor=net.minecraft.world.phys.Vec3.ZERO;
+        for(int mask=0;mask<256;mask++){
+            assertEquals(0x530000|(mask<<8),ShadowSet.encode(anchor,List.of(),null,mask).getFirst());
+            for(int flags : new int[]{0,32,64,128,224,255}){
+                float optics=(flags+1)+mask/256f;
+                assertEquals(flags,(int)optics-1);
+                assertEquals(mask,(int)((optics-(int)optics)*256));
+            }
+        }
+    }
+
     @Test void all55296CellsRoundTripIncludingBit23(){
         int[][] grid=new int[TerrainField.COUNT][TerrainField.WORDS];
         var used=new BitSet();

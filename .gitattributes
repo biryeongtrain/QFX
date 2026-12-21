@@ -1,0 +1,2 @@
+# Keep the bundled upstream font license byte-identical on checkout.
+qfx-engine/src/main/resources/minigamelib/fonts/OFL-LibreBaskerville.txt -text

@@ -145,8 +145,12 @@ void qVertex(){
         qCol=vec4(.21,1.,.93,0.);
     }else if(qMode==7){
         uint seed=uint(i)*0x9e3779b9u+uint(word);
-        float r=qR(seed),sec=GameTime*1200.;
-        p=vec3((qR(seed+1u)-.5)*29.,mod(qR(seed+2u)*13.-sec*(12.+r*7.),13.),(qR(seed+3u)-.5)*30.);
+        float r=qR(seed);
+        // Projected FOV changes bands, but the local six-second rain cycle is continuous.
+        float sec=GameTime<0.?mod(GameTime*24000.,128.)*.05:GameTime*1200.;
+        float speed=12.+r*7.;
+        if(GameTime<0.)speed=round(speed*6./13.)*13./6.;
+        p=vec3((qR(seed+1u)-.5)*29.,mod(qR(seed+2u)*13.-sec*speed,13.),(qR(seed+3u)-.5)*30.);
         p.x+=.093*p.y;
         float d=length(p+origin);
         float width=clamp(.00092*d,.003,.015);

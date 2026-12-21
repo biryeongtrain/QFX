@@ -1,4 +1,6 @@
-# QFX Engine 0.18.2 · Fabric 26.3
+# QFX Engine 0.19.0 · Fabric 26.3
+
+[인게임 측정과 한계](qa/QFX-0.19.md) · [0.19 화면과 소리 사용법](MEDIA.md) · DisplayHUD, RGB 지도, ShaderFX, 카메라와 시네마틱, 한글 대화창, 스킨, OGG 음악을 통합했다. `Qfx.media(server)`로 재생과 편집 서비스를 얻는다. 별도 minigame-lib JAR은 제거한다. [원본 및 라이선스 고지](THIRD-PARTY.md)를 확인한다.
 
 QFX는 Fabric 서버 모드가 **어느 공간에서, 누가, 언제까지 무엇을 볼지** 지정하는 Java 라이브러리다. 서버는 장면과 광학 판정을 관리하고, 클라이언트는 Polymer가 전달한 리소스팩으로 리그 애니메이션, 비, 조명, 그림자와 반사를 그린다. 플레이어가 QFX 모드를 설치할 필요는 없다.
 
@@ -18,19 +20,19 @@ QFX는 Fabric 서버 모드가 **어느 공간에서, 누가, 언제까지 무�
 <a id="install"></a>
 ## 1. 서버 모드에 연결하기
 
-[서버 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.jar) · [소스 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-sources.jar) · [제작 도구 ZIP](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-tools.zip) · [POM](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.pom)
+`kim.biryeong:qfx-engine:0.19.0+26.3`은 `https://repo.biryeong.kim/releases/`에 게시됐다. [메타데이터](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/maven-metadata.xml) · [엔진 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.19.0%2B26.3/qfx-engine-0.19.0%2B26.3.jar) · [소스 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.19.0%2B26.3/qfx-engine-0.19.0%2B26.3-sources.jar) · [제작 도구와 예제 ZIP](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.19.0%2B26.3/qfx-engine-0.19.0%2B26.3-tools.zip)
 
 검증 조합은 Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1, Fabric API 0.164.0+26.3, Polymer Bundled 0.18.8+26.3이다. 기존 Loom 프로젝트의 `build.gradle`에 다음을 합친다. 저장소를 이 모듈에만 한정하면 다른 의존성의 검색 순서가 바뀌지 않는다.
 
 ```groovy
 repositories {
     exclusiveContent {
-        forRepository { maven { url = uri('https://repo.biryeong.kim/releases/') } }
+        forRepository { maven { url = uri(providers.gradleProperty('qfxRepo').getOrElse('https://repo.biryeong.kim/releases/')) } }
         filter { includeModule 'kim.biryeong', 'qfx-engine' }
     }
 }
 dependencies {
-    implementation 'kim.biryeong:qfx-engine:0.18.2+26.3'
+    implementation 'kim.biryeong:qfx-engine:0.19.0+26.3'
 }
 ```
 
@@ -39,17 +41,17 @@ dependencies {
 ```json
 {
   "depends": {
-    "qfx-engine": ">=0.18.2+26.3 <0.19"
+    "qfx-engine": ">=0.19.0+26.3 <0.20"
   }
 }
 ```
 
-1. 서버 `mods/`에 게임 모드, 엔진 JAR, Fabric API, Polymer Bundled를 넣는다. `implementation`만으로 서버에 JAR이 복사되지는 않는다. 게임 JAR에 엔진을 포함하려면 `dependencies`에 `include 'kim.biryeong:qfx-engine:0.18.2+26.3'`을 추가하고 독립 엔진 JAR은 뺀다.
+1. 서버 `mods/`에 게임 모드, 엔진 JAR, Fabric API, Polymer Bundled를 넣는다. `implementation`만으로 서버에 JAR이 복사되지는 않는다. 게임 JAR에 엔진을 포함하려면 `dependencies`에 `include 'kim.biryeong:qfx-engine:0.19.0+26.3'`을 추가하고 독립 엔진 JAR은 뺀다.
 2. 기존 `config/polymer/auto-host.json`의 공급자와 배포 정책을 유지한다. QFX가 Polymer 생성 과정에 자산을 등록한다. Chroma 셰이더도 포함되어 있으므로 원본 Chroma 팩을 따로 겹치지 않는다.
 3. `polymer:external`이면 생성된 `polymer/qfx-export/` **안의 상대 경로 그대로** 웹 루트에 배포한다. 예를 들어 `settings.address`가 `https://cdn.example.org/mc`라면 해시 사용 시 `https://cdn.example.org/mc/polymer/resources+<SHA-1>.zip`을 제공한다. 해시를 끄면 파일명은 `resources+pack.zip`이다. [Polymer 배포 절차](POLYMER.md)
 4. 접속 시 팩 제안은 AutoHost가 맡는다. 운영자가 다시 제안할 때만 `fx.requestPack(player)`를 호출한다. `ready`는 폐기 예정이며 연결 상태만 반환한다. 팩을 거절한 플레이어에게도 서버는 연출을 전송할 수 있다.
 
-이 저장소는 `qfx-engine` 라이브러리만 빌드한다. 명령어, 월드 생성, HUD, 게임 규칙은 소비 모드가 담당한다. 이전 데모 모드 `qfx`는 제거한 뒤 설치한다. [독립 예제](examples/engine/)는 별도 프로젝트이며 엔진 JAR에 포함되지 않는다.
+이 저장소는 `qfx-engine` 라이브러리만 빌드한다. 월드 생성, HUD 구성과 게임 규칙은 소비 모드가 담당한다. 이전 데모 모드 `qfx`는 제거한 뒤 설치한다. [독립 예제](examples/engine/)는 별도 프로젝트이며 엔진 JAR에 포함되지 않는다.
 
 소스에서 빌드하려면 JDK 25와 NumPy·Pillow가 설치된 Python 3 환경에서 `./gradlew build`를 실행한다. Python 경로는 `QFX_PYTHON`으로 지정할 수 있다. 서버 JAR은 `qfx-engine/build/libs/`, 제작 도구 ZIP은 `qfx-engine/build/distributions/`에 생성된다. [로컬 검증 절차](qa/README.md)에서 현재 소스로 빌드한 엔진을 소비 프로젝트에 연결할 수 있다. 공개 Maven 링크는 게시된 릴리스를 가리킨다.
 
@@ -139,7 +141,7 @@ void configure(ServerPlayer player, Tier tier, boolean reduceMotion, boolean sha
 | 활성 반사면 / 광학 장면 | 0 / 0 | 1 / 1 | 1 / 1 |
 
 - **거리와 순서**. 같은 접속에 들어온 모든 장면이 표의 예산을 나눈다. 리그는 가까운 순서로 고르고 같은 거리에서는 내부 등록 순서를 사용한다. 근거리 슬롯에서 밀린 리그도 중거리 슬롯을 쓸 수 있다. 광원은 활성 트랙 순서대로 채운다. 중요한 조명을 먼저 등록하고 순간광이 쓸 자리를 남긴다.
-- **VANILLA와 SAFE**. 0.18.2의 일반 `EffectBus`에서는 둘 다 전용 표시를 내린다. 타격의 바닐라 입자는 남을 수 있고 활성 시간도 계속 흐른다. HIGH로 복귀하면 남은 트랙을 다시 투영한다. 이미 한 번 발생한 신호를 재발행하지 않는다.
+- **VANILLA와 SAFE**. 0.19.0의 일반 `EffectBus`에서는 둘 다 전용 표시를 내린다. 타격의 바닐라 입자는 남을 수 있고 활성 시간도 계속 흐른다. HIGH로 복귀하면 남은 트랙을 다시 투영한다. 이미 한 번 발생한 신호를 재발행하지 않는다.
 - **움직임 감소**. 세 번째 인자를 `true`로 주면 비, 타격 파편, 파동, 이동광과 타격·파동 광원이 빠진다. 고정광, 광학 장치와 리그는 계속 표시될 수 있다. 광과민 사용자를 위한 전체 효과 해제가 필요하면 SAFE도 제공한다.
 - **리그 후보가 7개 이상**이면 비와 파편 예산이 반으로 줄어든다. 최종 선별 전 후보 수를 기준으로 하므로 멀리 있는 리그도 영향을 준다. 사용하지 않는 트랙은 닫는다.
 - **서버 압력**. 20틱마다 최근 20틱 중 두 번째로 긴 시간을 본다. 40ms 초과가 2회 연속이면 보호 상태로 진입하고, 34ms 미만이 5회 연속이면 복귀한다. 리그는 근거리 1개와 중거리 2개, 파편은 최대 128쿼드로 낮아진다. 비와 카메라 기반 조명·반사·광학 투영이 중단된다. 호스트에서 수행하는 광선 및 그림자 판정은 직접 조절해야 한다.
@@ -173,7 +175,7 @@ Handle playClip(Point origin, String rig, String clip, int ticks) {
 
 ### 자체 캐릭터를 등록하는 순서
 
-1. [제작 도구 ZIP](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3-tools.zip)을 풀고 `tools/`와 `rigs/`를 유지한다. Python 3에 NumPy와 Pillow를 설치한다.
+1. `qfx-engine-0.19.0+26.3-tools.zip`을 풀고 `tools/`와 `rigs/`를 유지한다. Python 3에 NumPy와 Pillow를 설치한다.
 2. `my-rigs/`에 `.glb`, `.gltf` 또는 `.bbmodel`과 필요한 외부 텍스처를 넣는다. glTF 1단위, Blockbench 16단위가 각각 1블록이다. 원점과 크기는 같은 이름의 `.qfx.json`에 `{"scale":0.8,"offset":[0,0.12,0]}`처럼 지정한다.
 3. 아래 명령으로 팩을 굽고 `qfx-rigs.json`에서 실제 등록 키, `durationMs`, `triangles`, `discardedWeightMax`를 확인한다. 관절 가중치는 상위 4개로 정규화한다. 손잡이·관절 경계가 틀어지면 원본 가중치와 원점부터 확인한다.
 4. 서버 JVM에 `-Dqfx.enginePack=/absolute/path/my-scene.zip`을 지정하고 재시작한다. 새 클립은 Polymer 합성 팩 배포 후 사용한다. 등록이 끝난 클립을 재생하거나 월드의 블록을 바꿀 때는 팩을 다시 보낼 필요가 없다.
@@ -587,7 +589,7 @@ JVM 속성은 `java`와 `-jar` 사이에 넣고 서버를 재시작한다. 아�
 ```sh
 ./gradlew :qfx-engine:test :qfx-engine:build
 scripts=.agents/skills/qfx-server-visuals/scripts
-jar=qfx-engine/build/libs/qfx-engine-0.18.2+26.3.jar
+jar=qfx-engine/build/libs/qfx-engine-0.19.0+26.3.jar
 python3 "$scripts/check_pack.py" "$jar" --require-chroma --require-optics
 python3 "$scripts/check_pack.py" "$jar" --polymer /path/to/served.zip --require-chroma --require-optics
 python3 "$scripts/frame_stats.py" frames.csv --start-ms "$START_MS" --entry-ms 5000 --steady-ms 20000
