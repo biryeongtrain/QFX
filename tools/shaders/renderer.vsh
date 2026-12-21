@@ -1,5 +1,5 @@
 
-// QFX • Meridian | a texture-addressed mesh and animation palette
+// QFX Engine | a texture-addressed mesh and animation palette
 #include <minecraft:globals.glsl>
 uniform sampler2D Sampler0;
 layout(location=7) flat out int qMode;
@@ -56,7 +56,7 @@ void qVertex(){
     ivec2 corner=ivec2(k&1,k>>1);
     ivec2 cell=pix-corner;
     ivec3 sig=qRead(cell+ivec2(2,0));
-    if(sig.r!=94 || sig.b!=161 || sig.g<1 || sig.g>27)return;
+    if(sig.r!=94 || sig.b!=161 || sig.g<5 || sig.g==10 || sig.g==11 || (sig.g>14 && (sig.g<26 || sig.g>28)))return;
     int i=(id.g<<8)|id.b;
     if(sig.g==14){gl_Position=vec4(2.,2.,2.,1.);return;}
     if(sig.g==28){
@@ -87,7 +87,6 @@ void qVertex(){
     if(i>=8192)return;
     qMode=sig.g;
     qBase=cell-ivec2((i%128)*4,(i/128)*2);
-    if(qMode==25)qBase.y-=68;
     qUV=vec2(corner);
     vec2 xy=(qUV*2.-1.)*vec2(1.,-1.);
     vec3 origin=Position;
@@ -114,8 +113,6 @@ void qVertex(){
         gl_Position=ProjMat*ModelViewMat*vec4(origin+p,1.);
         return;
     }
-    if(qMode>=15&&key.r==254&&word==65535){gl_Position=vec4(2.,2.,2.,1.);return;}
-    if(qMode>=15){vVertex(i,k,origin,right,up,xy,key,word);return;}
     if(qMode==12){qLens(i,xy,key,age);return;}
     if(qMode==9){
         qSkin(i,k,key.r>=251?float(word):age,p,n);
@@ -125,36 +122,19 @@ void qVertex(){
             p.xz+=qLightSlope(qT,(key.r==14||key.r==252)?-1.:1.)*max(0.,p.y);
             p.y=.034;
         }
-    } else if(qMode<=5 || qMode==11){
+    } else if(qMode==5){
         ivec2 rec=qBase+ivec2((i%32)*16,136+i/32);
         p=(vec3(qRead(rec+ivec2(k,0))*256+qRead(rec+ivec2(4+k,0)))-32768.)/512.;
         n=(vec3(qRead(rec+ivec2(9,0)))-128.)/127.;
         ivec3 m=qRead(rec+ivec2(10,0));
         qCol=vec4(vec3(qRead(rec+ivec2(8,0)))/255.,float(m.r));
         qMaterial=vec4(vec2(qRead(rec+ivec2(11,0)).yz)/255.,m.r==1?1.:0.,1.);
-        if(qMode==11){
-            p.xz*=float(key.g);
-            qMaterial.w=float(key.b);
-            qT=float(key.r);
-        }
         if(key.r==253||key.r==6)qMaterial.w=-1.;
-        if(qMode==1){origin=vec3(0.);p*=56.;}
-        if(qMode==3)qT=float(key.r);
-        if(qMode==4 && m.r!=4)qMode=2;
-        if(qMode==4){
-            int bits=key.r-32;
-            qT=(bits&16)!=0?float(word):mod(age,120.);
-            qCol.a=float(bits&3);
-            int sun=(bits>>2)&3;
-            qMaterial.w=sun==0?1.:sun==1?-1.:0.;
-        }
         if(m.r==2)p.z+=.105*sin(p.y*2.2+p.x+GameTime*3600.);
-        if(qMode==5){
-            vec3 p2=p,n2=n;
-            qBone(m.g,qT,p,n);
-            float w=float(qRead(rec+ivec2(11,0)).r)/255.;
-            if(w>0.){qBone(m.b,qT,p2,n2);p=mix(p,p2,w);n=normalize(mix(n,n2,w));}
-        }
+        vec3 p2=p,n2=n;
+        qBone(m.g,qT,p,n);
+        float w=float(qRead(rec+ivec2(11,0)).r)/255.;
+        if(w>0.){qBone(m.b,qT,p2,n2);p=mix(p,p2,w);n=normalize(mix(n,n2,w));}
     }else if(qMode==6){
         if(qT<61.||qT>80.){gl_Position=vec4(2.,2.,2.,1.);return;}
         float back=(float(i/2)+float((i%2==1)?1-corner.x:corner.x))/64.;

@@ -9,8 +9,10 @@ with zipfile.ZipFile(jar) as z:
     assert z.testzip() is None
     info=json.loads(z.read('fabric.mod.json'))
     assert info['id']=='qfx-engine' and info['environment']=='server' and 'polymer-autohost' in info['depends']
+    assert info['entrypoints']=={'main':['qfx.Qfx']}
+    assert [n for n in z.namelist() if n.endswith('.zip')]==['qfx-engine.zip']
     assert 'jars' not in info and not any(n.startswith(('data/','config/','net/','eu/')) for n in z.namelist())
-    assert set(json.loads(z.read('qfx-engine.mixins.json'))['mixins'])=={'DisplayAccess','ItemAccess','SurfaceChanges'}
+    assert set(json.loads(z.read('qfx-engine.mixins.json'))['mixins'])=={'ItemAccess','SurfaceChanges'}
     archive=z.read('qfx-engine.zip')
 with zipfile.ZipFile(client) as game,zipfile.ZipFile(io.BytesIO(archive)) as pack,tempfile.TemporaryDirectory() as work:
     assert not any(n.startswith(('assets/qfx/font/','assets/qfx/sounds/','assets/minecraft/textures/')) or

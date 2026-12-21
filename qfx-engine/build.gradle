@@ -55,10 +55,9 @@ def authoring = tasks.register('authoringZip', Zip) {
     archiveClassifier = 'tools'
     from(rootDir) {
         include 'tools/bake.py','tools/art.py','tools/blockbench.py','tools/geometry.py',
-                'tools/layers.py','tools/probes.py','tools/rig.py','tools/shadowmaps.py','tools/tiles.py'
+                'tools/layers.py','tools/rig.py','tools/shadowmaps.py','tools/tiles.py'
         include 'tools/chroma/*.glsl','tools/chroma/*.fsh','licenses/chroma-MIT.txt'
         include 'tools/shaders/*.glsl','tools/shaders/*.vsh','tools/shaders/*.fsh'
-        exclude 'tools/shaders/vesper.*','tools/shaders/wave.glsl'
         include 'rigs/aster.glb','rigs/helix.bbmodel','rigs/orbit.bbmodel','rigs/solstice.glb'
         include 'ENGINE.md', 'examples/engine/src/**','examples/engine/build.gradle','examples/engine/settings.gradle'
     }

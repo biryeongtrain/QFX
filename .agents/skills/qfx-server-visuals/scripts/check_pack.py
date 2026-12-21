@@ -13,7 +13,7 @@ VERTEX = "assets/minecraft/shaders/core/item.vsh"
 FRAGMENT = "assets/minecraft/shaders/core/item.fsh"
 HEADER = "assets/minecraft/shaders/include/displayhud.glsl"
 ATLAS = "assets/minecraft/atlases/items.json"
-PRIVATE = {"qfx-faces.json", "qfx-rigs.json", "qfx-shadow.json", "qfx-ui.json", "qfx-vesper.json"}
+PRIVATE = {"qfx-faces.json", "qfx-rigs.json", "qfx-shadow.json"}
 
 
 def require(ok, message):
@@ -42,32 +42,17 @@ def load_mod(path, custom, chroma):
     with zipfile.ZipFile(path) as mod:
         info = metadata(mod)
         name = info["id"]
-        require(name in ("qfx-engine", "qfx"), "expected a QFX Engine or QFX raid JAR")
-        if name == "qfx":
-            require(not custom, "--engine-pack is only for a standalone engine")
-            engines = []
-            for entry in info.get("jars", []):
-                with zipfile.ZipFile(io.BytesIO(mod.read(entry["file"]))) as lib:
-                    nested = metadata(lib)
-                    if nested["id"] == "qfx-engine":
-                        if chroma:
-                            require_light_api(lib)
-                        engines.append(nested["version"])
-            expected = info["depends"]["qfx-engine"]
-            require(len(engines) == 1 and expected in (engines[0], "=" + engines[0]),
-                    f"expected one pinned engine {expected}, found {engines}")
-            payload = mod.read("qfx.zip")
-        else:
-            require(info["environment"] == "server", "engine must be server-side")
-            require("polymer-autohost" in info["depends"], "missing AutoHost dependency")
-            if chroma:
-                require_light_api(mod)
-            payload = custom.read_bytes() if custom else mod.read("qfx-engine.zip")
+        require(name == "qfx-engine", "expected the server-side QFX Engine JAR")
+        require(info["environment"] == "server", "engine must be server-side")
+        require("polymer-autohost" in info["depends"], "missing AutoHost dependency")
+        if chroma:
+            require_light_api(mod)
+        payload = custom.read_bytes() if custom else mod.read("qfx-engine.zip")
         print(name, info["version"], "jar_sha256=" + digest(path, "sha256"))
-        return name, payload
+        return payload
 
 
-def verify_chroma(pack, raid):
+def verify_chroma(pack):
     root = "assets/qfx/"
     required = {"licenses/chroma-MIT.txt", root + "textures/chroma_detail.png"}
     for count in (4, 16, 32):
@@ -78,8 +63,6 @@ def verify_chroma(pack, raid):
     missing = required.difference(pack.namelist())
     require(not missing, f"Chroma assets missing: {sorted(missing)}")
     chains = ["live", "cast", "shaded_high", "shaded_show"]
-    if raid:
-        chains.extend(["eclipse", "eclipse_warm"])
     for chain in chains:
         graph = json.loads(pack.read(f"{root}post_effect/{chain}.json"))
         passes = graph["passes"]
@@ -88,11 +71,10 @@ def verify_chroma(pack, raid):
         inputs = {entry["sampler_name"]: entry for entry in shade["inputs"]}
         require(inputs["Depth"].get("use_depth_buffer") and
                 inputs["Detail"].get("location") == "qfx:chroma_detail", f"bad Chroma inputs in {chain}")
-        if not chain.startswith("eclipse"):
-            require(graph["targets"].get("chroma_tiles") == {"width": 128, "height": 72} and
-                    passes[0]["fragment_shader"] == "qfx:post/chroma_tiles" and
-                    passes[0]["output"] == "chroma_tiles" and inputs["Tile"].get("target") == "chroma_tiles",
-                    f"bad Chroma tile pass in {chain}")
+        require(graph["targets"].get("chroma_tiles") == {"width": 128, "height": 72} and
+                passes[0]["fragment_shader"] == "qfx:post/chroma_tiles" and
+                passes[0]["output"] == "chroma_tiles" and inputs["Tile"].get("target") == "chroma_tiles",
+                f"bad Chroma tile pass in {chain}")
         namespace, _, fragment = shade["fragment_shader"].partition(":")
         require(namespace == "qfx" and fragment, f"unexpected shader in {chain}")
         shader = pack.read(f"{root}shaders/{fragment}.fsh")
@@ -193,13 +175,13 @@ def verify_output(source, path, require_hud, optical_shaders):
 
 
 def check(args):
-    name, payload = load_mod(args.jar, args.engine_pack, args.require_chroma)
+    payload = load_mod(args.jar, args.engine_pack, args.require_chroma)
     with zipfile.ZipFile(io.BytesIO(payload)) as pack:
         names = set(pack.namelist())
         require(len(names) == len(pack.namelist()), "duplicate entries in source")
         require(pack.testzip() is None, "bad source zip CRC")
         if args.require_chroma:
-            verify_chroma(pack, name == "qfx")
+            verify_chroma(pack)
         if args.require_optics:
             verify_optics(pack)
         clips = json.loads(pack.read("qfx-rigs.json"))

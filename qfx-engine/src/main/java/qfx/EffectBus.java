@@ -95,7 +95,7 @@ public final class EffectBus implements Tracks.Engine {
      * Does not wait for a client acknowledgement. Never preempts an active scene. */
     public boolean prepare(ServerPlayer player){
         checkPlayer(player);
-        if(Qfx.occupied(player)||pressure||player.hasDisconnected())return false;
+        if(pressure||player.hasDisconnected())return false;
         viewer(player,Role.OBSERVER);
         Watcher w=players.get(player.getUUID());
         if(!w.items.isEmpty()||preparing.containsKey(w)||Chroma.limit(w.tier)==0)return false;
@@ -114,7 +114,7 @@ public final class EffectBus implements Tracks.Engine {
             var e=iter.next();
             Watcher w=e.getKey();
             long elapsed=tick-e.getValue();
-            if(elapsed<0||elapsed>=16||Qfx.occupied(w.view.p)||Chroma.limit(w.tier)==0){
+            if(elapsed<0||elapsed>=16||Chroma.limit(w.tier)==0){
                 releaseWarmup(w);
                 iter.remove();
             }
@@ -238,9 +238,6 @@ public final class EffectBus implements Tracks.Engine {
         }else if(obj instanceof Motion m){
             if(!hasClip(m.action().actor().rig(),m.action().clip()))return;
             if(m.origin()!=null)at=pos(m.origin());
-        }else if(obj instanceof World t){
-            if(!Qfx.content.water(p,t.zone()))return;
-            at=pos(t.zone().origin());
         }else return;
         if(!preparing.isEmpty()&&preparing.remove(w)!=null)releaseWarmup(w);
         Slot slot=new Slot(k,id);
@@ -285,18 +282,17 @@ public final class EffectBus implements Tracks.Engine {
         var p=w.view.p;
         Tier tier=w.tier;
         if(tier==Tier.VANILLA||tier==Tier.SAFE){if(w.lit||w.optical.active()||!w.shown.isEmpty()||w.surface!=null)w.reset();return;}
-        Qfx.content.beforeProjection(p);
         var candidates=new ArrayList<Plan02.Actor>();
         w.items.forEach((key,data)->{
             if(data.value instanceof Motion)candidates.add(new Plan02.Actor(w.stableIds.get(key),w.epoch,true,false,p.position().distanceTo(data.origin)));
         });
         var plan=Plan02.plan(candidates,w.epoch,tier,candidates.size()>6,pressure,true,w.quiet);
-        int free=plan.burst(),rain=plan.weather(),water=plan.steps();
+        int free=plan.burst(),rain=plan.weather();
         // Reserve a ring before choosing the 512-quad impact variant, independent of submission order.
         boolean ring=!w.quiet&&free>=128&&w.items.values().stream()
             .anyMatch(it->it.value instanceof Wave&&p.position().distanceToSqr(it.origin)<1024);
         if(ring)free-=128;
-        boolean camera=!pressure&&!Qfx.occupied(p);
+        boolean camera=!pressure;
         boolean cast=camera&&(!plan.hero().isEmpty()||!plan.medium().isEmpty());
         w.lights.clear();
         int cap=camera&&Chroma.ENABLED?Chroma.limit(tier):0;
@@ -365,8 +361,6 @@ public final class EffectBus implements Tracks.Engine {
             }else if(it.value instanceof Particles t && rain>=512&&p.position().distanceToSqr(it.origin)<1024){
                 int n=Integer.highestOneBit(Math.min(rain,t.emitter().tierCap()));
                 if(n>=512){asset="rain_"+n;rain-=n;word=t.emitter().seed()&65535;}
-            }else if(it.value instanceof World && water>0){
-                asset="water";word=water<<16;water=0;
             }
             if(asset==null){
                 String old=w.shown.remove(k);if(old!=null){w.view.drop(old);w.view.drop(old+"#shade");}

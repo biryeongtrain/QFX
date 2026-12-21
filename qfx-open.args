@@ -1,4 +1,0 @@
-# Polymer AutoHost uses the provider selected by the server operator.
--Dqfx.openTest=true
--Dqfx.publicOnly=true
--Dqfx.openMin=2

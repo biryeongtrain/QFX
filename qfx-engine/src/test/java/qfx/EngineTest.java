@@ -9,7 +9,7 @@ class EngineTest implements Director.Output {
     List<String> record=new ArrayList<>();
     Director engine=new Director(this);
     Viewer player=new Viewer(UUID.randomUUID(),4,Role.TARGET);
-    Key key=new Key(UUID.randomUUID(),33,"qfx:quay");
+    Key key=new Key(UUID.randomUUID(),33,"test:scene");
     Tracks stage=engine.open(key);
     Scope scope=new Scope(1,120,4,List.of(player,new Viewer(player.id(),3,Role.TARGET)));
     Track anim=new Motion(new Action(new Actor(42,33,"warden","bronze"),"port:slash","blade_tip",140));

@@ -20,7 +20,7 @@ final class Packs implements AutoCloseable {
     private volatile boolean published;
     private static byte[] custom;
     private static InputStream resource() throws IOException{
-        String key=Qfx.content.archive();
+        String key="/qfx-engine.zip";
         if(custom!=null)return new ByteArrayInputStream(custom);
         InputStream stream=Packs.class.getResourceAsStream(key);
         if(stream==null)throw new FileNotFoundException("QFX archive missing "+key);
@@ -99,7 +99,7 @@ final class Packs implements AutoCloseable {
     void open(){
         try(var in=resource()){
             byte[] bytes=in.readAllBytes();
-            rigs.load(bytes);TerrainMaterials.load(bytes);Qfx.content.load(bytes);
+            rigs.load(bytes);TerrainMaterials.load(bytes);
         }catch(IOException e){throw new UncheckedIOException("Invalid QFX resource archive",e);}
     }
     // Only called for an explicit request. AutoHost handles the login offer.

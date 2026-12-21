@@ -41,24 +41,4 @@ final class HostFiles {
             Qfx.LOG.info("QFX Polymer external export {}",target);
         }catch(IOException ex){throw new UncheckedIOException("Cannot export Polymer pack to "+target,ex);}
     }
-    record Snapshot(Identifier key,Path path,boolean external){
-        void register(){
-            if(!external)AutoHostUtils.registerHostedFile(key,path);
-        }
-        void remove(){
-            // Polymer 0.18 has no public counterpart to registerHostedFile.
-            if(!external)AutoHost.FILES.remove(AutoHostUtils.getPathFromId(key),path);
-            delete();
-        }
-        void delete(){
-            try{Files.deleteIfExists(path);}catch(IOException e){Qfx.LOG.warn("Failed to remove temporary reflection",e);}
-        }
-    }
-    static Snapshot stage(byte[] bytes,String sha1)throws IOException{
-        var key=Identifier.fromNamespaceAndPath("qfx","snapshot/"+UUID.randomUUID());
-        boolean external=external();
-        var path=external?destination(key,sha1):Path.of(System.getProperty("java.io.tmpdir"),"qfx-"+UUID.randomUUID()+".zip");
-        publish(path,new ByteArrayInputStream(bytes));
-        return new Snapshot(key,path,external);
-    }
 }

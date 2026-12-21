@@ -6,18 +6,8 @@ import numpy as np
 
 root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'tools'))
-from art import pose,P
-data=(root/'build/qfx.zip').read_bytes()
-jar=root/'build/libs/qfx-0.16.0+26.3.jar'
-with zipfile.ZipFile(jar) as f:
-    assert f.testzip()==None and f.read('qfx.zip')==data
-    mod=json.loads(f.read('fabric.mod.json'))
-    assert mod['environment']=='server'
-    engine,=[j['file'] for j in mod['jars'] if Path(j['file']).name.startswith('qfx-engine-')]
-    with zipfile.ZipFile(io.BytesIO(f.read(engine))) as nested:
-        info=json.loads(nested.read('fabric.mod.json'))
-        assert info['id']=='qfx-engine' and mod['depends']['qfx-engine']=='='+info['version']
-    assert not any('FrameLog' in n or 'coppergolem' in n or 'Observer' in n for n in f.namelist())
+from art import pose
+data=(root/'qfx-engine/build/qfx-engine.zip').read_bytes()
 with zipfile.ZipFile(io.BytesIO(data)) as z:
     assert z.testzip()==None and len(z.namelist())==len(set(z.namelist()))
     files={k:json.loads(z.read(k)) for k in z.namelist() if k.endswith(('.json','.mcmeta'))}
@@ -27,25 +17,26 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
         if not n.startswith('assets/qfx/items/'):continue
         key=record['model']['model'].split(':')[1]
         model=files['assets/qfx/models/'+key+'.json']
-        if key.startswith('item/vesper_'):
-            assert model['elements'] and model['textures']['t']=='qfx:'+key
-            continue
         if key.startswith('item/tile/'):
             assert model['textures']['t']=='qfx:'+key
             continue
-        if key=='item/eclipse_veil':
-            assert model['textures']['t']==dict(sprite='qfx:item/eclipse_vesper',force_translucent=True)
-            continue
-        page=int(key.split('_')[-1]) if key.startswith('item/brick_') else None
-        png=z.read('assets/qfx/textures/'+('item/field' if page!=None else key)+'.png')
+        page=None
+        width=0
+        base={'item/surface':96, 'item/shade_bodies':650, 'item/optical_frame':17152,
+              'item/optical_mask':17312, 'item/optical_rays':17408}.get(key,0)
+        sheet=key
+        if key.startswith(('item/brick_', 'item/occlusion_')):
+            page=int(key.split('_')[-1])
+            width,base,sheet=(512,960,'item/field') if key.startswith('item/brick_') else (256,768,'item/shade_pages')
+        png=z.read('assets/qfx/textures/'+sheet+'.png')
         atlas=np.asarray(Image.open(io.BytesIO(png)))
         counts[key]=len(model['elements'])
         for i,e in enumerate(model['elements']):
             uv=np.floor(np.array(e['faces']['south']['uv'])*atlas.shape[0]/16).astype(int)
-            j=i if page==None else page*512+i
+            j=i if page is None else page*width+i
             x=4*(j%128);y=2*(j//128)
-            slot=i+96 if key=='item/surface' else i if page==None else j+960
-            if page!=None or key=='item/surface':assert e['faces']['south']['tintindex']==i
+            slot=j+base
+            if page is not None or key=='item/surface':assert e['faces']['south']['tintindex']==i
             assert list(uv)==[x,y,x+1,y+1]
             assert tuple(atlas[y,x+2,[0,2]])==(94,161)
             for j in range(4):assert tuple(atlas[y+j//2,x+j%2,:3])==(228+j,slot//256,slot%256)
@@ -82,4 +73,4 @@ for i in range(241):
 miss=float(np.linalg.norm(tip[136]-np.array([1.55,.06,2.1])))
 assert miss<.001 and max(rerr)<.01
 assert np.linalg.norm(tip[-1]-tip[0])<.001
-print(json.dumps({'sha256':hashlib.sha256(data).hexdigest(),'mesh_quads':counts,'samples':len(rerr),'max_deg':max(rerr),'socket_contact_error_blocks':miss,'tick':68,'loop_closure':True},indent=2))
+print(json.dumps({'sha256':hashlib.sha256(data).hexdigest(),'mesh_quads':sum(counts.values()),'samples':len(rerr),'max_deg':max(rerr),'socket_contact_error_blocks':miss,'tick':68,'loop_closure':True},indent=2))

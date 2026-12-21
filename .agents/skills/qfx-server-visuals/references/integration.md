@@ -22,9 +22,9 @@ dependencies {
 }
 ```
 
-`fabric.mod.json`의 `depends`에 `"qfx-engine": ">=0.18.2+26.3 <0.19"`을 병합한다. 업그레이드 시 이전 상한과 서버 JAR을 함께 갱신한다. 서버가 Fabric API·Polymer와 엔진 JAR을 제공하게 한다. 게임에 내장할 때만 Loom `include 'kim.biryeong:qfx-engine:0.18.2+26.3'`도 추가한다. 통합본은 외부 버전과 엔진 버전이 다를 수 있다. `fabric.mod.json`의 엔진 의존성과 중첩 JAR을 대조한다. 엔진을 중복 설치하거나 0.14.x 일체형과 섞지 않는다.
+`fabric.mod.json`의 `depends`에 `"qfx-engine": ">=0.18.2+26.3 <0.19"`을 병합한다. 업그레이드 시 이전 상한과 서버 JAR을 함께 갱신한다. 서버가 Fabric API·Polymer와 엔진 JAR을 제공하게 한다. 게임에 내장할 때만 Loom `include 'kim.biryeong:qfx-engine:0.18.2+26.3'`도 추가한다. 소비 모드와 엔진의 버전은 다를 수 있다. `fabric.mod.json`의 엔진 의존성과 중첩 JAR을 대조한다. 엔진을 중복 설치하거나 0.14.x 일체형과 섞지 않는다.
 
-같은 버전의 도구 ZIP을 푼 루트에서 `gradle -p examples/engine build verifyEngine`을 실행한다. 예제는 Gradle 9.7.1·Loom 1.18.2를 사용한다. `QFX consumer SHA-256`이 [공개 JAR 체크섬](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.jar.sha256)과 일치하는지 확인한다. `ENGINE.md`와 `examples/engine/src/main/java/example/RainScene.java`에서 [Chroma 사용법](chroma.md)을 대조한다. 엔진 자체에는 명령어·월드·레이드·저장 정책이 없다. `/qfxexample`은 예제 모드를 설치한 테스트 서버에서만 쓴다.
+같은 버전의 도구 ZIP을 푼 루트에서 `gradle -p examples/engine build verifyEngine`을 실행한다. 예제는 Gradle 9.7.1·Loom 1.18.2를 사용한다. `QFX consumer SHA-256`이 [공개 JAR 체크섬](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.18.2%2B26.3/qfx-engine-0.18.2%2B26.3.jar.sha256)과 일치하는지 확인한다. `ENGINE.md`와 `examples/engine/src/main/java/example/RainScene.java`에서 [Chroma 사용법](chroma.md)을 대조한다. 엔진 자체에는 명령어·월드·저장 정책이 없다. `/qfxexample`은 예제 모드를 설치한 테스트 서버에서만 쓴다.
 
 로컬 변경을 시험할 때만 `-PqfxRepo=/absolute/path/to/maven`으로 저장소를 바꾼다. 배포 폴더의 `maven` 또는 QFX 루트의 `./gradlew :qfx-engine:publishAllPublicationsToStagingRepository`가 만든 `qfx-engine/build/staging-repo`의 절대 경로를 쓴다. 공개판 검증 시에는 로컬 경로 지정이나 기존 `qfxRepo` 설정이 없는지 확인한다.
 
@@ -56,4 +56,4 @@ var wave = scene.wave(5, now+68, hit, 6, viewers);
 
 ## 구현 추적
 
-`qfx-engine/src/main/java/qfx/`에서 `VisualApi`·`Tracks`는 공개 계약, `EffectBus`·`Director`는 수명과 전달, `Plan02`·`EffectBus`는 관객별 예산, `Packs`·`ItemShader`는 팩 합성, `LiveSurface`·`TerrainField`는 반사, `ShadowField`는 차광, `Optics`·`BeamTrace`는 [서버 광학 판정](optics.md)을 맡는다. 변경 시 같은 모듈 `src/test/java/qfx/`의 `SceneApiTest`, `EngineTest`, `ProjectionTest`, `ItemShaderTest`에서 회귀를 검사한다. 레이드 규칙이나 전용 HUD는 루트 모드 `src/main/java/qfx/`에서 관리한다.
+`qfx-engine/src/main/java/qfx/`에서 `VisualApi`·`Tracks`는 공개 계약, `EffectBus`·`Director`는 수명과 전달, `Plan02`·`EffectBus`는 관객별 예산, `Packs`·`ItemShader`는 팩 합성, `LiveSurface`·`TerrainField`는 반사, `ShadowField`는 차광, `Optics`·`BeamTrace`는 [서버 광학 판정](optics.md)을 맡는다. 변경 시 같은 모듈 `src/test/java/qfx/`의 `SceneApiTest`, `EngineTest`, `ProjectionTest`, `ItemShaderTest`에서 회귀를 검사한다. 게임 규칙과 전용 HUD는 소비 프로젝트에서 관리한다.

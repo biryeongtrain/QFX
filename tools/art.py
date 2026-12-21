@@ -1,10 +1,10 @@
-"""Original geometry for Rainfall at the Meridian. Units are blocks. Y is up, +Z faces the gallery."""
+"""Built-in warden rig. Units are blocks. Y is up, +Z is forward."""
 import numpy as np
 from math import pi,sin,cos,sqrt
 from functools import lru_cache
 V=lambda *p:np.array(p,dtype=float)
 tau=2*pi
-ink='102332';slate='284251';edge='56727b';bronze='ac713e';gold='ebb968';glow='ffcb72';aqua='75ffe9';cloth='6c2030'
+bronze='ac713e';gold='ebb968';aqua='75ffe9';cloth='6c2030'
 def box(m,c,s,color,mat=0,b=0,rot=None,b2=0,w=0):
     xyz=np.array([[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]])*(np.array(s)/2)
     if rot is not None:xyz=xyz@rot.T
@@ -34,99 +34,6 @@ def rx(a):
     return np.array([[1.,0,0],[0,cos(a),-sin(a)],[0,sin(a),cos(a)]])
 def ry(a):
     return np.array([[cos(a),0,sin(a)],[0,1.,0],[-sin(a),0,cos(a)]])
-def sky(m):
-    for a,b,c,d in [
-        ((-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1)),
-        ((-1,-1,1),(-1,-1,-1),(-1,1,-1),(-1,1,1)),
-        ((1,-1,-1),(1,-1,1),(1,1,1),(1,1,-1)),
-        ((1,-1,1),(-1,-1,1),(-1,1,1),(1,1,1)),
-        ((-1,1,-1),(1,1,-1),(1,1,1),(-1,1,1)),
-        ((-1,-1,1),(1,-1,1),(1,-1,-1),(-1,-1,-1))]:
-        m.quad(a,b,c,d,'ffffff')
-def water(m):
-    # Keep water under the perimeter but avoid the large portion under the solid dais.
-    for x1,x2,z1,z2 in [(-18,-2.92,-19,16),(2.92,18,-19,16),(-2.92,2.92,-19,-17.95),(-2.92,2.92,14.95,16)]:
-        m.quad((x1,-.19,z2),(x2,-.19,z2),(x2,-.19,z1),(x1,-.19,z1),'163448')
-def arena(m):
-    for near,far in [(15,4.80),(-4.80,-18)]:
-        m.quad((-3,.011,near),(3,.011,near),(3,.011,far),(-3,.011,far),'203642',4)
-    for i in range(64):
-        a=i*tau/64;b=(i+1)*tau/64
-        m.quad((0,.019,0),(5.75*cos(a),.019,-5.75*sin(a)),(5.75*cos(b),.019,-5.75*sin(b)),(0,.019,0),'1f394a',4)
-        m.quad((5.75*cos(a),-.6,-5.75*sin(a)),(5.75*cos(a),.02,-5.75*sin(a)),(5.75*cos(b),.02,-5.75*sin(b)),(5.75*cos(b),-.6,-5.75*sin(b)),bronze,0,twoside=True)
-    for side in [-1,1]:
-        for z in [5.5,8.8,12.1,-5.5,-8.8,-12.1]:
-            x=side*3.16
-            for y,r,h,col,shade in [(-.3,.41,.42,ink,0),(.12,.29,.15,bronze,0),(.27,.195,.64,ink,0),(.91,.31,.09,gold,0),(1,.23,.5,glow,1),(1.5,.37,.12,bronze,0),(1.62,.18,.17,ink,0)]:
-                frustum(m,(x,y,z),r,r*.94,h,col,shade,n=6)
-            for dx in [-.12,.12]:box(m,(x+dx,1.24,z+.17),(.034,.52,.04),ink)
-def hall(m):
-    # The circular astrolabe and asymmetrical radial ticks at the far end.
-    for z in [-12.3,13.7]:
-        for r,w,col,mat in [(6.96,.41,ink,0),(6.61,.075,gold,1),(6.39,.13,bronze,0),(6.1,.028,glow,1),(5.52,.022,gold,1),(5.38,.05,gold,0)]:
-            band(m,(0,3.15,z),r,w,col,mat,0,tau,72)
-        for i in range(64):
-            a=i*pi/32
-            length=.68 if i%8==0 else .34 if i%2==0 else .13
-            box(m,(5.83*cos(a),3.15+5.83*sin(a),z+.03), (length,.038 if i%8 else .12,.08),gold,1,rot=rz(a))
-    for side in [-1,1]:
-        for z in [-14,-8,-2,4,10]:
-            x=side*9.4
-            for y,r1,r2,h,col,shade in [(-.6,1.7,1.53,1.22,ink,0),(.62,1.48,1.35,.18,gold,0),(.8,1.36,1.13,.68,slate,0),(1.48,1.15,1.1,.12,bronze,1),(1.6,1,.82,6.4,ink,0),(8,1.16,1.27,.32,bronze,0),(8.32,1.28,1.8,1.16,slate,0),(9.48,1.8,1.79,.16,gold,0),(9.64,1.74,1.12,1.5,ink,0),(11.14,1.12,.08,4.2,slate,0)]:
-                frustum(m,(x,y,z),r1,r2,h,col,shade,n=8,cap=h<1)
-            for dx in [-.49,.49]:
-                box(m,(x+dx,4.8,z+.83),(.09,6.3,.1),bronze)
-                box(m,(x+dx,4.8,z+.89),(.036,5.94,.05),glow,1)
-            box(m,(x,5,z+.94),(.47,4.42,.15),'ff9d42',1)
-            for yy in [2.8,3.0,4.91,5.08,7.08,7.24]:box(m,(x,yy,z+1.0),(.62,.08,.13),ink)
-            box(m,(x,9.8,z+2.9),(1.5,1.3,6.2),slate)
-            box(m,(x-side*.8,9.25,z+2.9),(.085,.1,6.2),gold,1)
-            # Long, ragged cloth with pendant gold sigil
-            u=x-side*2.03
-            box(m,(u,8.25,z),(2.9,.12,.14),bronze)
-            for k in range(9):
-                x0=u-.67+k*.15;x1=x0+.15
-                bot=3.7+.12*abs(k-4)+.08*sin(k*4)
-                m.quad((x0,bot,z),(x1,bot,z),(x1,8.2,z),(x0,8.2,z),cloth if k not in(0,8) else bronze,2,twoside=True)
-            box(m,(u,6.7,z+.18),(.56,.56,.05),gold,1,rot=rz(pi/4))
-            box(m,(u,6.7,z+.21),(.43,.43,.06),ink,0,rot=rz(pi/4))
-            box(m,(u,6.7,z+.25),(.075,1.36,.04),glow,1)
-        for z in [-16.3,14.6]:
-            x=side*6.4
-            box(m,(x,5,z),(2.3,11,2.4),ink)
-            for w,y in [(2.7,1),(2.45,2),(2.65,9.5),(3.1,10.1)]:
-                box(m,(x,y,z),(w,.23,w),bronze)
-            for dx in [-.63,0,.63]:box(m,(x+dx,6,z+1.22),(.19,6,.16),'ffac52',1)
-            frustum(m,(x,10.5,z),2,.02,7,slate,n=8)
-            for dx in [-1.16,1.16]:frustum(m,(x+dx,10.34,z+1),.54,.018,3.71,bronze,n=6)
-    for z in [-15.8,14.9]:
-        box(m,(0,.46,z),(12,.9,2.4),ink)
-        box(m,(0,.96,z),(12,.095,2.45),gold,1)
-        for x in [-4.2,-2.7,2.7,4.2]:
-            box(m,(x,2,z),(.31,4,.32),bronze)
-            frustum(m,(x,4,z),.45,.03,1.3,glow,1,n=6)
-    # Arcade behind the pillars screens the physical perimeter, while an open clerestory frames the sky.
-    for s in [-1,1]:
-        for x in range(-14,15,2):
-            box(m,(x,1.28,14.13*s),(1.97,3.8,.61),ink)
-            box(m,(x,3.17,14.13*s),(2,.075,.66),bronze)
-            box(m,(x,1.26,14.13*s),(.126,3.85,.86),slate)
-            if x%4==0:box(m,(x,2.34,14.13*s),(.23,1.36,.93),glow,1)
-        for z in range(-14,15,2):
-            box(m,(s*12.57,1.32,z),(.52,3.5,1.96),ink)
-            box(m,(s*12.57,3.1,z),(.62,.08,2),bronze)
-            box(m,(s*12.57,5.54,z),(.7,6.83,.31),slate)
-    # Sparse low relief, multiple silhouette layers in the distance
-    rng=np.random.default_rng(45)
-    for i in range(42):
-        a=(i+.1)*tau/42
-        r=rng.uniform(23,38);x=r*cos(a);z=r*sin(a)
-        h=rng.uniform(5,16)
-        if abs(x)<6: h=3
-        box(m,(x,h/2-1,z),(3,h,3),slate)
-        frustum(m,(x,h-1,z),2.25,.04,rng.uniform(2,7),ink,n=5,cap=False)
-        for dx in [-.65,.1,.85]:
-            box(m,(x+dx,h-3,z+1.52),(.11,1.8,.11),glow,1)
 # The sentinel. Bone 0 is the cuirass, bone 10 is the sword socket.
 P=np.array([(0,1.48,0),(0,2.78,0),(-.67,2.53,0),(-.86,1.97,.08),(.67,2.53,0),(.86,1.97,.08),
     (-.31,1.5,0),(-.5,.79,.16),(.31,1.5,0),(.54,.79,-.15),(-.86,1.53,.42),
@@ -253,46 +160,3 @@ def timeline():
     return out
 def animate(atlas):
     atlas[240:482,:64,:3]=timeline()
-
-@lru_cache
-def bake_sky(probe=False):
-    # Six radial captures. Derive the distant peaks, water reflections, lantern lanes and eclipse sky procedurally.
-    side=320
-    out=np.zeros((640,960,4),np.uint8)
-    Y,X=np.mgrid[:side,:side];u=(X+.5)/side*2-1;v=(Y+.5)/side*2-1
-    one=np.ones_like(u)
-    rng=np.random.default_rng(263)
-    lut=rng.random((256,256))
-    def sat(x):return np.clip(x,0,1)
-    def noise(x,y):
-        a=np.floor(x).astype(int);b=np.floor(y).astype(int)
-        dx=x-a;dy=y-b;dx=dx*dx*(3-2*dx);dy=dy*dy*(3-2*dy)
-        return (1-dy)*(lut[b%256,a%256]*(1-dx)+lut[b%256,(a+1)%256]*dx)+dy*(lut[(b+1)%256,a%256]*(1-dx)+lut[(b+1)%256,(a+1)%256]*dx)
-    for face,vec in enumerate([(one,-v,-u),(-one,-v,u),(u,one,v),(u,-one,-v),(u,-v,one),(-u,-v,-one)]):
-        x,y,z=vec/np.sqrt(1+u*u+v*v)
-        el=y
-        ax=np.arctan2(x,-z);az=32*(ax/pi+1)
-        cloud=sum((.55**i)*noise(az*.8*2**i,(el*7+.21*np.cos(az))*2**i) for i in range(6))
-        horizon=sat((.86-abs(el-.06))*1.19)
-        s=sat(.13+cloud*.83-.53)
-        rgb=V(6,13,33)+horizon[...,None]**2*V(29,85,113)
-        rgb+=((s-.4)*horizon)[...,None]*V(62,84,99)
-        rgb+=np.exp(-((el-.1)*9)**2)[...,None]*V(38,35,18)
-        radial=np.sqrt((x-.0)**2+(y-.323)**2+(z+.9464)**2)
-        rgb+=np.exp(-radial*5.1)[...,None]*V(45,66,62)
-        rgb+=np.exp(-abs(radial-.128)*56)[...,None]*V(131,137,107)
-        rgb[radial<.12]=V(17,39,59)+(cloud[radial<.12])[:,None]*V(20,24,34)
-        stars=(rng.random(x.shape)>.997)&(el>.3)
-        rgb[stars]+=V(72,87,88)
-        for layer in range(3):
-            crest=.235-layer*.078+.16*(noise(az*(1+layer*.53),el*.41+layer*7)-.42)+.065*noise(az*5,el*2+layer*5)+.035*noise(az*23,el)
-            crest-=.273*np.exp(-(ax/.48)**2)
-            m=el<crest
-            col=V(49,92,109)-layer*V(13,19,20)
-            rgb[m]=col+np.exp(-abs(el[m]-.034)*7)[:,None]*V(37,54,53)
-        sl=out[(face//3)*side:(face//3+1)*side,(face%3)*side:(face%3+1)*side]
-        sl[:,:,:3]=rgb.clip(0,255).astype('uint8')
-        sl[:,:,3]=255
-    return out
-def environment(atlas):
-    atlas[176:816,:960]=bake_sky(False)

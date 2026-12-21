@@ -43,7 +43,7 @@ def triangle(folder,mode):
 
 def inspect():
     result={}
-    with zipfile.ZipFile(root/'build/qfx.zip') as z:
+    with zipfile.ZipFile(root/'qfx-engine/build/qfx-engine.zip') as z:
         def image(path):return np.array(Image.open(io.BytesIO(z.read('assets/qfx/textures/'+path+'.png'))))
         atlas=image('effect/shadows')
         index=json.loads(z.read('qfx-shadow.json'))

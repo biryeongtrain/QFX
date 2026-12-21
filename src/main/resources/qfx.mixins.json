@@ -1,1 +1,0 @@
-{"required":true,"package":"qfx.mixin","compatibilityLevel":"JAVA_25","mixins":["SaveAccess","SaveHooks","PlayerSave","PlayerSaveHooks","RaidInputs","RaidPlayer","RaidFood","RaidTracking","RaidFlags","ArenaSpawning","ArenaTracking","ArenaCollisions","ArenaWaypoints","ArenaMovement"],"injectors":{"defaultRequire":1}}

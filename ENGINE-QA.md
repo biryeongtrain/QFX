@@ -6,8 +6,8 @@
 
 게시 당시 [공개 버전 목록](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/maven-metadata.xml)에서 `latest`와 `release`가 모두 `0.15.0+26.3`이었다. R2에는 `kim.biryeong:qfx-engine:0.15.0+26.3`의 엔진, 소스, 제작 도구와 Maven·Gradle 메타데이터 및 체크섬을 게시했다.
 
-- [엔진 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.15.0%2B26.3/qfx-engine-0.15.0%2B26.3.jar) SHA-256은 `abed5d4ee9e82ec5bc432ede752a780b46fe45008df6a8b689c5af9a300c18db`다. 테스트 서버, 통합본의 중첩 JAR, Gradle 소비 예제와 동일하다. 공개 JAR·소스·도구·POM·모듈 파일 5개를 내려받아 게시 원본과 일치하는지 검사했다.
-- Java 25와 Gradle 9.7.1로 `test build openTest`를 실행했다. 게임 49개와 엔진 24개 테스트에서 실패·누락이 없었다. 팩·UI·셰이더·근접 보정·보행 검사를 실행했다.
+- [엔진 JAR](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.15.0%2B26.3/qfx-engine-0.15.0%2B26.3.jar) SHA-256은 `abed5d4ee9e82ec5bc432ede752a780b46fe45008df6a8b689c5af9a300c18db`다. 테스트 서버와 Gradle 소비 예제와 동일하다. 공개 JAR·소스·도구·POM·모듈 파일 5개를 내려받아 게시 원본과 일치하는지 검사했다.
+- Java 25와 Gradle 9.7.1에서 엔진 테스트 24개가 통과했다.
 - [제작 도구](https://repo.biryeong.kim/releases/kim/biryeong/qfx-engine/0.15.0%2B26.3/qfx-engine-0.15.0%2B26.3-tools.zip)의 `examples/engine`에서 공개 저장소로 `build verifyEngine`을 통과했다. 공용 가이드와 새 스킬의 Java 예제를 별도 소비 모드에서도 컴파일했다. 도구만으로 기본 팩을 바이트 단위로 재현했다. 추가 BBModel과 원점 보정 설정을 넣어 가져온 클립이 5개에서 6개로, 그림자 등록 키가 6개에서 7개로 늘어난 것도 확인했다.
 
 ## 실제 서버와 화면

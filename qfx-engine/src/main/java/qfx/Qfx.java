@@ -1,6 +1,5 @@
 package qfx;
 
-import java.io.*;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -11,7 +10,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,17 +21,6 @@ public final class Qfx implements ModInitializer {
     static final ShadowField.Cache occlusion=new ShadowField.Cache();
     static final Packs packs=new Packs();
     private static volatile EffectBus current;
-
-    // Optional first-party host. Independent consumers use effects(server).
-    interface Content {
-        default String archive(){return "/qfx-engine.zip";}
-        default void load(byte[] data)throws IOException {}
-        default boolean reserved(ServerPlayer p){return false;}
-        default void beforeProjection(ServerPlayer p){}
-        default boolean water(ServerPlayer p,Tracks.Zone zone){return false;}
-    }
-    static Content content=new Content(){};
-    static boolean occupied(ServerPlayer p){return content.reserved(p);}
 
     /** Obtain the active server's bus on its game thread after SERVER_STARTING. */
     public static EffectBus effects(MinecraftServer server){

@@ -11,9 +11,6 @@ layout(location=5) flat out vec4 optics;
 #ifdef TERRAIN
 layout(location=6) flat out vec3 control;
 #endif
-#ifdef ECLIPSE
-layout(location=6) flat out uint beatMask;
-#endif
 uniform sampler2D MainSampler;
 vec3 readPixel(int i){return round(texelFetch(MainSampler,ivec2(2*i,0),0).rgb*255.);}
 float value(int i){return dot(readPixel(i),vec3(65536.,256.,1.))/8388608.-1.;}
@@ -65,15 +62,6 @@ void main(){
     ivec3 head=ivec3(round(texelFetch(MainSampler,ivec2(0,dims.y-1),0).rgb*255.));
     int lampFlags=valid && head.r==199 && head.b==50 && (head.g&127)<97 && (head.g&63)<=32
               && (head.g&63)*12<dims.x ? head.g : 0;
-#ifdef ECLIPSE
-    // Arena attacks sweep entire tiles. Classify active beats once per screen triangle.
-    beatMask=0u;
-    for(int j=0;j<(lampFlags&63);j++){
-        ivec3 clock=ivec3(round(texelFetch(MainSampler,ivec2(10+12*j,dims.y-1),0).rgb*255.));
-        float age=mod(GameTime*24000.-float(clock.g*256+clock.b)+24000.,24000.);
-        if(age<float(clock.r))beatMask|=1u<<uint(j);
-    }
-#endif
     // Leave room for gl_Position on drivers counting it in the vertex output budget.
     // Zero still means invalid. The other 256 values encode valid plus the full flag byte.
     optics=vec4(value(13),value(14),valid?tag.b:0.,valid?float(lampFlags+1):0.);

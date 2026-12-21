@@ -49,7 +49,9 @@ dependencies {
 3. `polymer:external`이면 생성된 `polymer/qfx-export/` **안의 상대 경로 그대로** 웹 루트에 배포한다. 예를 들어 `settings.address`가 `https://cdn.example.org/mc`라면 해시 사용 시 `https://cdn.example.org/mc/polymer/resources+<SHA-1>.zip`을 제공한다. 해시를 끄면 파일명은 `resources+pack.zip`이다. [Polymer 배포 절차](POLYMER.md)
 4. 접속 시 팩 제안은 AutoHost가 맡는다. 운영자가 다시 제안할 때만 `fx.requestPack(player)`를 호출한다. `ready`는 폐기 예정이며 연결 상태만 반환한다. 팩을 거절한 플레이어에게도 서버는 연출을 전송할 수 있다.
 
-`qfx-engine` 자체는 명령어, 전용 월드, 레이드, HUD를 등록하지 않는다. 루트 프로젝트 `qfx`는 엔진을 포함한 별도 게임 모드다. 일반 소비 모드는 엔진 하나만 의존하면 된다.
+이 저장소는 `qfx-engine` 라이브러리만 빌드한다. 명령어, 월드 생성, HUD, 게임 규칙은 소비 모드가 담당한다. 이전 데모 모드 `qfx`는 제거한 뒤 설치한다. [독립 예제](examples/engine/)는 별도 프로젝트이며 엔진 JAR에 포함되지 않는다.
+
+소스에서 빌드하려면 JDK 25와 NumPy·Pillow가 설치된 Python 3 환경에서 `./gradlew build`를 실행한다. Python 경로는 `QFX_PYTHON`으로 지정할 수 있다. 서버 JAR은 `qfx-engine/build/libs/`, 제작 도구 ZIP은 `qfx-engine/build/distributions/`에 생성된다. [로컬 검증 절차](qa/README.md)에서 현재 소스로 빌드한 엔진을 소비 프로젝트에 연결할 수 있다. 공개 Maven 링크는 게시된 릴리스를 가리킨다.
 
 <a id="scene"></a>
 ## 2. 한 방의 시작부터 종료까지
@@ -597,4 +599,4 @@ python3 "$scripts/frame_stats.py" frames.csv --start-ms "$START_MS" --entry-ms 5
 
 ### 더 읽기
 
-[엔진 API와 배포](ENGINE.md) · [리그 제작 배경](AUTHORING.md) · [서드파티 고지](THIRD-PARTY.md) · [독립 소비 모드](examples/engine/) · [광학 퍼즐 전체 흐름](examples/engine/src/main/java/example/OpticalPuzzle.java) · [초기 렌더링 검증 절차](qa/README.md)
+[엔진 API와 배포](ENGINE.md) · [리그 제작 배경](AUTHORING.md) · [서드파티 고지](THIRD-PARTY.md) · [독립 소비 모드](examples/engine/) · [광학 퍼즐 전체 흐름](examples/engine/src/main/java/example/OpticalPuzzle.java)

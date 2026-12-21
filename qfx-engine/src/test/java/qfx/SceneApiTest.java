@@ -115,13 +115,21 @@ class SceneApiTest implements Director.Output {
     @Test void standaloneArchiveHasNoGameContent()throws Exception{
         var publicPaths=new HashSet<String>();
         try(var zip=getClass().getResourceAsStream("/qfx-engine.zip")){
-            int count=Packs.merge(Objects.requireNonNull(zip),(name,bytes)->publicPaths.add(name));
+            int count=Packs.merge(Objects.requireNonNull(zip),(name,bytes)->{
+                if(name.endsWith(".fsh")||name.endsWith(".vsh")){
+                    var shader=new String(bytes,java.nio.charset.StandardCharsets.UTF_8);
+                    assertFalse(shader.contains("ECLIPSE")||shader.contains("vVertex(")||shader.contains("vSurface("),name);
+                }
+                return publicPaths.add(name);
+            });
             assertEquals(publicPaths.size(),count);
         }
         assertTrue(publicPaths.containsAll(List.of("assets/qfx/items/wave.json","assets/qfx/items/rig/helix/reach.json",
                 "assets/qfx/post_effect/live.json","assets/qfx/post_effect/cast.json","assets/qfx/items/rain_2048.json")));
         assertFalse(publicPaths.stream().anyMatch(k->k.contains("eclipse")||k.contains("vesper")
                 ||k.contains("/font/")||k.contains("/sounds/")||k.contains("/gui/")||k.startsWith("qfx-")));
+        assertNull(getClass().getResource("/qfx.zip"));
+        assertNull(getClass().getResource("/qfx/QfxDemo.class"));
         assertNull(getClass().getResource("/qfx/VesperRaid.class"));
         assertNull(getClass().getResource("/data/qfx/dimension/meridian.json"));
     }

@@ -1,11 +1,7 @@
 // Adapted from Chroma 26.3 shade.fsh © 2026 JagerMeistars (MIT).
 // Reconstruct the visible receiver using the QFX camera, then visit its tile's lamps.
 // Wave shapes, wet BRDF and terrain visibility are QFX-specific.
-#ifdef ECLIPSE
-layout(location=6) flat in uint beatMask;
-#else
 uniform sampler2D TileSampler;
-#endif
 uniform sampler2D DetailSampler;
 const vec3 CH_LUMA=vec3(.2125,.7154,.0721);
 vec3 chromaACES(vec3 x){
@@ -26,27 +22,6 @@ float chromaFront(inout vec3 lamp,vec3 receiver,float age,float radius,int shape
     float r=max(length(d),.001);
     float ring=radius*age/16.;
     float envelope=1.-smoothstep(.63,1.,age/16.);
-#ifdef ECLIPSE
-    if(shape>=16){
-        int move=shape-16;
-        float turn=float(param.g)*.02454369261;
-        float c=cos(turn),s=sin(turn);
-        vec2 x=mat2(c,s,-s,c)*d;
-        float t=eProgress(age,move),beat=float(param.r);
-        float width=move==11?.68:1.17;
-        float scale=move==3?11.5:move==4?12.9:move==11?3.65:(move==1||move==9)?14.:21.4;
-        if(move==15)scale=r<11.?8.:7.4;
-        float delta=abs(eDistance(x,move)-t)*scale;
-        float fade=(1.-smoothstep(0.,1.4,eLimit(x,move,beat)))*
-            (1.-smoothstep(eTravel(move)-.5,eTravel(move)+4.,age));
-        if(move==2)lamp.xz+=vec2(s,c)*(21.4*t);
-        else {
-            ring=move==4?21.4-12.9*t:move==15?(r<11.?8.*t:21.4-7.4*t):scale*t;
-            lamp.xz+=d*(ring/r);
-        }
-        return fade*(1.-smoothstep(.05,width*2.45,delta));
-    }
-#endif
     lamp.xz+=d*(ring/r);
     return envelope*(1.-smoothstep(.04,2.4,abs(r-ring)));
 }
@@ -88,12 +63,8 @@ float localFill=0.;
 vec3 chromaShade(vec3 albedo,vec2 uv,vec3 pos,float wetness){
     vec3 dx=dFdx(pos),dy=dFdy(pos);
     if(lampFlags==0)return albedo;
-#ifdef ECLIPSE
-    uint mask=beatMask;
-#else
     uvec4 bytes=uvec4(texelFetch(TileSampler,clamp(ivec2(uv*vec2(128,72)),ivec2(0),ivec2(127,71)),0)*255.+.5);
     uint mask=bytes.x|(bytes.y<<8u)|(bytes.z<<16u)|(bytes.w<<24u);
-#endif
     if(mask==0u)return albedo;
     float vz=textureLod(DepthSampler,uv,0.).r;
 #ifdef QFX_OPTICAL
@@ -117,14 +88,6 @@ vec3 chromaShade(vec3 albedo,vec2 uv,vec3 pos,float wetness){
 #endif
     vec3 geometric=normal;
     float wet=wetness;
-#ifdef ECLIPSE
-    // Puddles follow the flat, radial stone court. Exclude actors and the vertical walls.
-    if(abs(pos.y-.016)<.045&&normal.y>.86 && dot(pos.xz,pos.xz)<480.){
-        float f=sin(pos.x*1.38+pos.z*.54+1.4*sin(pos.z*1.46))+
-                .56*cos(pos.x*2.57-pos.z*1.1)+.18*sin(pos.x*6.3+pos.z*8.);
-        wet=.09+.9*smoothstep(-.31,.63,f);
-    }
-#endif
     float t=GameTime*1200.;
     float ripple=sin(pos.x*11.+pos.z*23.+t*1.9)+.52*sin(pos.z*43.-pos.x*15.-t);
     vec3 N=normalize(vec3(.017*sin(pos.x*27.+t),1.,.011*ripple));
@@ -182,12 +145,10 @@ vec3 chromaShade(vec3 albedo,vec2 uv,vec3 pos,float wetness){
         float diff=max(dot(normal,L),0.);
         float fall=1.-smoothstep(.15,1.,dist/radius);
         vec3 col=vec3(chromaWord(address))/255.;
-#ifndef ECLIPSE
         if(shape<=4){
             fall*=chromaCone(shape,L,param);
             envelope*=chromaSourceFlicker(shape,col,t);
         }
-#endif
         float visibility=1.;
 #ifdef LOCAL_SHADOWS
         if(fall<=0. && (wet<=0.||shape<=4))continue;

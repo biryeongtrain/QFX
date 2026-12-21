@@ -33,6 +33,7 @@ public interface Tracks extends Scene {
         public Motion { Objects.requireNonNull(action); }
         public Motion(Action action){this(action,null);}
     }
+    /** Retained for 0.18 API compatibility. Use Surface for a live reflection. */
     record World(Zone zone) implements Track { public World { Objects.requireNonNull(zone); } }
     record Particles(Emitter emitter) implements Track { public Particles { Objects.requireNonNull(emitter); } }
     /** Expands linearly for 16 ticks. Radius in blocks, rounded to the nearest eighth. */

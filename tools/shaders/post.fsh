@@ -13,7 +13,7 @@ void main(){
     fragColor=texelFetch(MainSampler,ivec2(gl_FragCoord.xy),0);return;
 #endif
     vec2 uv=texCoord;
-#if defined(ECLIPSE) || defined(HALF_FIELD)
+#ifdef HALF_FIELD
     uv=chromaClean(uv);
     if(optics.w>.5 && gl_FragCoord.y<1. && gl_FragCoord.x<81.)uv.y+=1./float(textureSize(MainSampler,0).y);
 #endif
@@ -76,12 +76,8 @@ void main(){
         l=vec3(0.);
     }else c*=mix(vec3(1.),vec3(.23,.29,.37),clamp(field.a*2.,0.,1.));
 #endif
-#if defined(ECLIPSE) || defined(HALF_FIELD)
-#ifdef ECLIPSE
-    if(beatMask!=0u){
-#else
+#ifdef HALF_FIELD
     if(lampFlags!=0){
-#endif
         vec2 v=2.*uv-1.;
         float z=optics.y/max(1e-7,textureLod(DepthSampler,uv,0.).r+optics.x);
         vec3 p=eye+(center+axisU*v.x+axisV*v.y)*z;
@@ -92,20 +88,12 @@ void main(){
         c=chromaShade(c,uv,p,wet);
     }
 #endif
-#ifdef ECLIPSE
-    if(textureSize(LightSampler,0).x==1){fragColor=vec4(c,1.);return;}
-    vec2 delta=uv-.5;
-    c=mix(c,c*c*(3.-2.*c),.30)+l*vec3(.56,.40,.285)+.12*vec3(l.r,l.g,l.b);
-    c*=1.-.86*dot(delta,delta);
-    c+=vec3(.009,.006,.017);
-#else
     vec3 glow=l+.46*vec3(l.r,l.g*.57,l.b*.67);
     c=mix(c,c*c*(3.-2.*c),.24);
     c=c+glow*.51;
     vec2 p=uv-.5;
     c*=1.-dot(p,p)*.82;
     c+=vec3(.006,.014,.028);
-#endif
 #endif
     fragColor=vec4(c,1.);
 }

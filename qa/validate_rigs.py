@@ -8,7 +8,6 @@ root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'tools'))
 from rig import Scene,sample
 from blockbench import CubeScene
-from art import pose
 
 def decode(sheet,idx,frame):
     bones=sheet[0,512,0];stride=128//int(bones)
@@ -48,17 +47,9 @@ def exercise(rig,clip,z):
 
 def run():
     results={}
-    with zipfile.ZipFile(root/'build/qfx.zip') as z:
+    with zipfile.ZipFile(root/'qfx-engine/build/qfx-engine.zip') as z:
         for rig in [Scene(root/'rigs/aster.glb'),CubeScene(root/'rigs/orbit.bbmodel')]:
             for name in rig.clips:results[rig.name+'/'+name]=exercise(rig,name,z)
-        f=np.array(Image.open(io.BytesIO(z.read('assets/qfx/textures/item/arena.png'))))
-        endpoints=f[210:451,:16,:3].astype(float)/255*[5.2,5.6,4.4]+[-3.55,0,-.6]
-        expected=[]
-        for i in range(241):
-            r,b=pose(i/2);expected.append(b[10]+r[10]@[0,0,2.578])
-        err=np.linalg.norm(endpoints[:,15]-expected,axis=1)
-        assert err.max()<.02
-        results['shadow_tip_proxy_max']=float(err.max())
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)/'aster.gltf';make(p)
         a=Scene(p);b=Scene(root/'rigs/aster.glb')
