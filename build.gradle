@@ -79,7 +79,7 @@ tasks.register('openTest', Zip) {
         from configurations.polymerBundle
     }
     from('examples/auto-host.external.json') { into 'examples' }
-    from 'qfx-open.args', 'POLYMER.md', 'THIRD-PARTY.md', 'ENGINE.md', 'OPEN-TEST.md'
+    from 'qfx-open.args', 'POLYMER.md', 'THIRD-PARTY.md', 'ENGINE.md'
     from('examples/engine') { include 'src/**','build.gradle','settings.gradle','auto-host.external.json'; into 'examples/engine' }
     from('licenses') { into 'licenses' }
     doFirst {

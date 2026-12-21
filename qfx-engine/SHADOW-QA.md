@@ -71,6 +71,6 @@ QFX 리그 16개와 명시적으로 등록한 생명체 16개는 관객별 처�
 
 - 라이브러리 JAR SHA-256은 `e23fcbac0023577f4a2a8ca9a1a6ecf7c615ab8471f7d9f0ab1dc1daf4dd70b5`다. 최종 Polymer 외부 호스팅용 ZIP SHA-1은 테스트 서버 기준 `30bf76e4c7bd3ddbce0ca7a6db4b52e0fe663769`이다. 호스트 구성에 따라 달라진다.
 - Gradle 엔진 테스트 34개, 후처리 셰이더 13쌍, 실제 Polymer 결과의 아이템 셰이더 7종, 도구 ZIP에서 분리한 예제 빌드와 엔진 팩 재생성 비교를 통과했다. EXTERNAL 설정 파일은 변경되지 않았다.
-- `./gradlew :qfx-engine:test :qfx-engine:build :qfx-engine:publishAllPublicationsToStagingRepository`로 라이브러리만 빌드한다. 예제 소비자 빌드와 사용자 리그 추가 절차는 [ENGINE.md](ENGINE.md)를 따른다. 기존 0.16 사용자 팩은 0.17 도구로 다시 굽는다.
+- `./gradlew :qfx-engine:test :qfx-engine:build :qfx-engine:publishAllPublicationsToStagingRepository`로 라이브러리만 빌드한다. 예제 소비자 빌드와 사용자 리그 추가 절차는 [ENGINE.md](../ENGINE.md)를 따른다. 기존 0.16 사용자 팩은 0.17 도구로 다시 굽는다.
 - 배포 번들의 `frames`에서 NumPy와 Pillow가 설치된 Python으로 `python3 compare.py`를 실행하면 누광 표를 확인할 수 있다. `measurements`에서 `python3 aggregate.py`를 실행하면 창 상태, 카메라와 프레임 제한 호출 여부를 확인한 뒤 FPS와 지연 시간을 다시 계산한다.
 - 예제에서 원점 (32,70,0) 기준 `duo`, 카메라 (33,76,8.5), yaw 180°, pitch 36°를 사용했다. `water`는 원점 (0,64,0), 카메라 (0,64,7.1), yaw 180°, pitch 6°다. 실행 예시는 `execute as <player> positioned 32 70 0 run qfxexample duo`다.

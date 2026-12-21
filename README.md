@@ -537,7 +537,7 @@ public static void main(String[] args) {
 
 - 같은 0.17 활성 창에서 차광을 켜자 평균 FPS가 약 6.2% 감소했다. 해당 장면은 4노드에서 15노드로 늘었다. 백그라운드에서 같은 차광 비교는 약 22% 감소했다. 창 상태를 섞어 비교하지 않는다.
 - 0.18 수면 장면은 일반 분광 장면보다 평균 8.45 FPS 낮았다. 카메라와 지형도 달라 수면 기능 하나의 비용으로 환산할 수 없다. 서버 p99는 회차 종료 직전 100틱씩 두 표본이다. 0.18 인게임 분할 검사에서 최대 26.953ms가 기록된 별도 회차도 있다. 당시 원인은 확인되지 않았다.
-- 단독 비, 리그 하나, 광원 하나당 고정 FPS 비용과 0.18.2의 다중 접속 수용량은 이 기록으로 알 수 없다. [0.17 차광 측정 원문](qfx-engine/SHADOW-QA.md) · [0.18 광학 측정 원문](qfx-engine/OPTICS-QA.md) · [0.16 조명 비교](CHROMA-QA.md)
+- 단독 비, 리그 하나, 광원 하나당 고정 FPS 비용과 0.18.2의 다중 접속 수용량은 이 기록으로 알 수 없다. [0.17 차광 측정 원문](qfx-engine/SHADOW-QA.md) · [0.18 광학 측정 원문](qfx-engine/OPTICS-QA.md) · [0.16 수면 조명과 첫 진입 측정](CHROMA-QA.md)
 
 ### 9.4 내 서버에서 재는 절차
 
@@ -597,4 +597,4 @@ python3 "$scripts/frame_stats.py" frames.csv --start-ms "$START_MS" --entry-ms 5
 
 ### 더 읽기
 
-[엔진 API와 배포](ENGINE.md) · [리그 제작 배경](AUTHORING.md) · [서드파티 고지](THIRD-PARTY.md) · [독립 소비 모드](examples/engine/) · [광학 퍼즐 전체 흐름](examples/engine/src/main/java/example/OpticalPuzzle.java) · [전투실과 레이드 운영](OPEN-TEST.md) · [버전별 검증 기록](qa/README.md) · [이전 버전별 기능과 명령어 목록](https://github.com/biryeongtrain/QFX/blob/b016833baf95b592994c1edb9d804b3d8427a8c9/README.md)
+[엔진 API와 배포](ENGINE.md) · [리그 제작 배경](AUTHORING.md) · [서드파티 고지](THIRD-PARTY.md) · [독립 소비 모드](examples/engine/) · [광학 퍼즐 전체 흐름](examples/engine/src/main/java/example/OpticalPuzzle.java) · [초기 렌더링 검증 절차](qa/README.md)

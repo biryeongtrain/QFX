@@ -1,4 +1,6 @@
-# QFX · 로컬 검증 재현
+# QFX 0.2~0.6 · 로컬 검증 재현
+
+초기 버전의 검증 환경과 명령을 기록한 문서다. 현재 엔진의 검사 절차는 [README](../README.md#skill)에서 확인한다.
 
 ## 준비
 
@@ -123,90 +125,3 @@ rtk proxy python3 qa/fps6.py ../evidence/forty ../evidence/mixed
 rtk proxy python3 qa/verify_tiles.py ../evidence/screenshots
 rtk proxy python3 qa/pixels6.py ../evidence/screenshots
 ```
-
-## 0.8 잔광의 장례
-
-- 로그의 `VESPER route`는 순서대로 전투 틱, 기술, 시작 X·Z, 128분할 방위, 이동 거리 × 4, 표적 번호(0부터 시작), 첫 위험 중심 X·Z, 확정 시점 표적 X·Z다. 표적이 없으면 번호가 −1이다. `VESPER step`은 4틱 간격의 전투 상태와 골반 X·Y·Z, 이동 기준점 X·Z, 표적, 위험 중심을 기록한다.
-- `python3 qa/routes.py 경로도.html 30인로그폴더 20인로그폴더`로 브라우저에서 전투를 돌려볼 수 있다. 좌표는 측정 사이를 선형으로 연결하며 총 이동 거리는 동작 시작점 사이의 거리 합으로 계산한다. 영상의 장면 선택기는 배포 파일과 같은 디렉터리의 MP4를 참조한다.
-- 부하 클라이언트는 이동하는 보스를 따라 걷고 매번 조준각을 계산한다. 봉인과 금테 공격은 전장 좌표 기준으로 피한다. `FlightTest`에서 경로 전환, 도발, 도중에 사라진 표적, 착탄점, 연속 타격, 도약 중 페이즈 전환과 일자 경계를 검사한다.
-
-- `python3 qa/validate_vesper.py`는 pack의 16×121개 관절 표본, 3개 직업 의상과 무기, 사운드 파일 12개, 애니메이션 클록과 종추 좌표를 검사한다. NumPy와 Pillow가 필요하다. 오디오 재생성은 선택 사항이며 `python3 tools/score.py`와 vorbis-tools를 사용한다.
-- `./gradlew --offline --console=plain runServer > run/console.log 2>&1`로 별도 로컬 서버를 실행한다. 개발 월드, EULA, 루프백 포트, 온라인 인증 설정과 화이트리스트는 위의 전용 시험 구성에서 준비한다. 정상적인 서비스는 개발 서버 설정으로 운영하지 않는다.
-- Vision에서 `/vesper join cantor`로 파티장이 된 다음 프로젝트 루트에서 `python3 qa/raid_clients.py 29`를 실행한다. 20인 검증에는 19를 준다. assembled를 확인하면 파티장이 `/vesper start`를 실행한다. 다른 역할의 부하 접속자는 리소스팩 성공 응답을 모사하고 실제 이동, 회피, 공격, 기술, 성수 패킷을 보낸다. 타이밍을 읽는 QA 시계는 로그를 쓰는 별도 스레드에서만 동작한다. 전투 로직은 추가 권한을 부여하지 않는다.
-- 같은 접속자를 유지한 채 `echo miss > build/vesper-queue`로 봉인 누락 시나리오에 재등록할 수 있다. 추가 인원은 30명에서 제한된다. 전투가 끝난 뒤 `/vesper record`, `/vesper status`를 확인한다.
-- 서버의 run/console.log와 run/qfx-ticks.csv를 각각 server.log, ticks.csv로 복사하고 클라이언트의 frames.csv, qfx-view.csv를 같은 위치에 둔다. `python3 qa/raid_report.py 경로`가 가장 최근에 끝난 정식 전투를 집계한다. FPS는 렌더 루프 간격 평균의 역수다. `server_ms`는 Fabric 틱 시작부터 QFX 종료 훅 직후까지, `vanilla_ms`는 게임 내부 카운터다.
-- `/qfx ash 0`부터 `/qfx ash 15`까지는 개발 전용 장면 시연 명령이다. 플레이어 세션과 무관하게 전용 차원에서 실행하므로 시험 종료 시 `/qfx leave`와 원래 차원으로의 복귀 명령을 사용한다. `capture-60` 마커는 녹화 시에만 표본 주기를 변경한다.
-
-## 0.9 근접 렌더링과 최초 진입
-
-1. 0.8 항목과 동일한 별도 개발 클라이언트·시험 서버를 재시작한다. 월드와 클라이언트 캐시를 유지한다. 영상 캡처, 프레임 캡, 수직 동기화를 끈다. 리소스팩이 적용된 뒤 미리보기에 들어가지 않고 파티와 부하 클라이언트를 준비한다.
-2. 같은 틱에 콘솔에서 `execute as MinigameQA run qfx status` 다음 `execute as MinigameQA run vesper start`를 실행한다. 전투가 끝나면 0.8의 로그와 함께 qfx-slow.csv도 저장한다. `python3 qa/raid_entry.py 로그폴더`는 명령 직전 표식부터 첫 1초, 전투 화면이 처음 보인 시점부터 1초, 시작 직후 5초를 집계한다. overlay와 screen이 모두 false인 첫 전투실 프레임을 사용한다. 활성화 전환 프레임의 간격도 포함한다. 표식이 없으면 서버 begin 시각을 쓴다. 0.8의 begin은 전송 후, 0.9의 begin은 전송 전이다. 전체 전투는 `python3 qa/raid_report.py 로그폴더`로 확인한다. 최초 입장 비교에는 두 버전 모두 status 기준을 사용한다.
-3. `python3 qa/check_veil.py`는 로컬 26.3 클라이언트 JAR를 첫 번째 인자로 받을 수 있다. 리소스팩의 두 갑주 모델, 반투명 FX 플래그, 공용 UV, 셰이더 분기를 검사한다. `python3 qa/check_shaders.py`로 후처리 계열도 링크한다. glslangValidator가 필요하다.
-4. 측정 후 별도 촬영에서 `/qfx ash 9`를 사용한다. 근접 좌표는 전투실 (0.3, 64, 0.8), yaw 180°, pitch −10°다. 같은 동작을 다시 시작하고 약 1.17초 뒤 캡처한다. 손, 망토, 무기와 뒤쪽 바닥이 겹치는 부분을 원본 크기로 비교한다. 시험이 끝나면 개발용 장면과 녹화 표식을 정리한다.
-
-### 근접 화면의 점무늬와 소요 시간 비교
-
-`near_signal.py`는 RGBA 원본의 RGB 수치만 읽는다. 알림창과 HUD를 피한 1600×704 영역을 32×32 타일로 나누고, 픽셀과 이웃 네 점의 밝기 차이를 0.8 셰이더의 화면 좌표 난수에 회귀한다. 각 타일에서 세 채널의 기울기 절댓값을 평균한다. OpenGL 원점에 맞는 bottom_left와 위아래를 바꿔 계산한 대조값을 함께 남긴다. 숫자는 점무늬와 함께 바뀌는 픽셀 성분의 크기다. 범용 화질 점수나 픽셀 정확도 백분율을 뜻하지 않는다.
-
-릴리스 ZIP의 QFX 폴더에서 아래 명령으로 근접 비교와 시간 그래프를 다시 만든다. PNG 원본은 가공 없이 HTML 안에 포함된다.
-
-```sh
-python3 qa/near_signal.py ../evidence/close/near-first8.png ../QFX-0.9-Close.png
-python3 qa/veil.py compare.html ../evidence/close/near-first8.png ../QFX-0.9-Close.png ../evidence/cold830 ../evidence/live930
-python3 qa/routes.py routes.html ../evidence/live930 ../evidence/live920
-python3 qa/check_raid.py ../evidence/live930 ../evidence/warm930 ../evidence/live920
-python3 qa/raid_report.py ../evidence/mixed920
-python3 qa/raid_report.py ../evidence/warm920
-```
-
-`check_raid.py`는 창이 계속 활성 상태인 경우에만 통과한다. 20인 재입장 두 판은 창 상태가 달라 별도 기록으로 보존했다. 로그 수집 시에는 직전 전투의 종료 메시지와 새 출정 메시지가 함께 있을 수 있다. 가장 최근 출정 뒤에 같은 인원수의 종료 메시지가 찍힌 다음 집계한다.
-
-## 0.9.1 베스퍼의 보행
-
-- `python3 qa/check_stride.py`는 실제 팩의 다리 관절 6개와 본체·근접·그림자의 자세 주소, 무릎과 발목의 연결 길이, 공격 시작 및 종료 자세를 확인한다. 모든 보폭에서 디딘 발의 세 평평한 지지 구간을 91개씩 나눠 월드 기준으로 평가한다. 초기 선회는 `FlightTest`에서 전 방향에 대해 별도로 확인한다. 수치는 기하학 표본 오차다.
-- 전용 개발 클라이언트와 시험 서버에서 프레임 제한과 수직 동기화를 해제하고 녹화 없이 30인 첫 입장, 재입장 순으로 측정한다. 위 0.9 절차의 첫 입장 기록을 남기고 귀환 후 같은 접속자로 한 번 더 전투를 시작한다. 0.9.1 ZIP에서는 `python3 qa/check_raid.py ../evidence/stride30 ../evidence/strideWarm30`으로 확인한다.
-- 촬영은 본 측정 후 별도 실시한다. `/qfx ash 0`은 개발 전용 7칸 추격이다. 전투실의 시작 위치는 (0, 64, −4.2)다. 고정 카메라 (−10.7, 64, 0.2) 방향 −91°/−8°, (−7.6, 64, 9.6) 방향 −141°/−8°, (0.5, 64, 12.5) 방향 180°/−8°, (10.6, 64, 0.5) 방향 93°/−8°, (5.6, 64, 10.5) 방향 151°/−9°에서 같은 명령을 실행해 비교한다. `/qfx leave`로 해제하고 원래 차원으로 돌아온다.
-- 공개 원정에서 두 명이 직업을 선택한 뒤 콘솔에서 `vesper start`로 출발한다. 도입부에서 보스의 방향 전환과 추격을 촬영하고 `/vesper leave`로 복귀한다.
-
-## 0.9.2 추격과 질주
-
-- 같은 30인 첫 입장과 재입장 절차로 측정한다. `qa/check_stride.py`는 출발과 연속 질주의 각 보폭을 검사한다. 오른발은 6.6~8.64틱, 왼발은 14.6~15.96틱의 평평한 접지 구간을 91점씩 확인한다. 발이 떠 있는 시각은 전진 거리 7.5칸의 5틱과 12틱에 양발의 앞뒤 끝점을 검사한다.
-- `qa/stride_report.py`의 `touching`은 렌더 루프가 끝나기 전에 추격이 끝나도 그 프레임을 포함한다. 같은 프레임이 두 추격에 걸치면 한 번만 센다. 최상위 `fps`는 종전과 같이 프레임의 끝 시각으로 분류한다. `rush30`은 50ms 제한을 넘은 틱 한 건으로 `qa/check_raid.py`에서 실패한 첫 기록이다. 이 기록도 그대로 보존했다. `rushRepeat30`은 같은 빌드를 재시작한 재시험이다.
-- 개발용 추격과 2인 공개 원정을 0.9.1의 촬영 구도로 반복한다. 이번 비교에 쓴 다섯 위치와 방향은 (−10.7, 64, 0.2, −91°, −8°), (−7.6, 64, 9.6, −141°, −8°), (0, 64, 12, 180°, −8°), (10.6, 64, 0.5, 93°, −8°), (5.6, 64, 10, 151°, −9°)이다. 0.9.2 ZIP에는 원본 화면에서 고른 시각과 프레임 번호를 함께 넣었다. QFX 폴더 기준으로 다음 명령을 실행한다.
-
-```sh
-python3 qa/check_stride.py
-python3 qa/validate_vesper.py
-python3 qa/stride_report.py ../evidence/stride30 ../evidence/rush30 ../evidence/rushRepeat30 ../evidence/strideWarm30 ../evidence/rushWarm30
-python3 qa/check_raid.py ../evidence/rushRepeat30 ../evidence/rushWarm30
-# 첫 입장 A의 50ms 상한 실패 재현
-python3 qa/check_raid.py ../evidence/rush30
-```
-
-## 0.12.0 전투창과 공개 원정
-
-- 전투 전후 비교에는 같은 생존 계정을 사용한다. 장비와 보조 손, 경험치, 강화 하트를 유지한 채 입장·이탈·전멸 후 일반 UI가 복귀하는지 확인한다. F1은 켜지 않는다. UI 검사는 GUI 크기 3과 4에서 하고 시간 측정은 녹화 없는 30인 회차의 GUI 3을 사용한다.
-- 서버에서 `VesperUi.Belt` 상태를 만들고 `tools/regalia.py`의 PNG 조각과 결합한다. `qa/check_ui.py`는 최종 팩 비트맵의 불투명 영역을 조립해 직업별 52종의 하트 줄 수를 검사한다.
-- `./gradlew test build` 뒤 `python3 qa/check_ui.py`로 팩 자체의 글자 폭과 타일, 배포된 라이선스, 자막 및 수치를 확인한다. 가변 폰트 지원 FreeType이 포함된 Pillow와 NumPy가 필요하다. `VesperUiTest`는 16개 패턴, 방벽, 직업별 상태, 모집, 8개 타이틀과 빛 효과의 전체 프레임에서 폭과 대체 글자를 검사한다. 렌더 결과는 별도 실클라이언트로 본다.
-- `./gradlew --offline -PqfxOpenFixture runServer`도 현재 [Polymer 설정](../POLYMER.md)을 따른다. `qfx-open.args`는 공개 모집 옵션만 전달한다.
-- QA 모드에서 팩 적용 후 MinigameQA가 `/vesper open guard`로 지원한 다음 `python3 qa/raid_clients.py 29 fight --open`을 실행한다. 추가 연결은 QA 서버의 보스 이동 기록을 읽어 일반 입력 패킷을 보낸다. 30명 모집 후 콘솔에서 `vesper start`를 입력한다. 개인별 장비 표시와 음악은 Vision 클라이언트로 따로 확인한다.
-- 성능 비교는 서버와 클라이언트를 각각 재시작하고 FPS 제한과 수직 동기화를 끈다. 성능 측정 중에는 화면을 녹화하지 않는다. 시간 로그는 0.9와 동일하게 확보하고 실제 출정의 begin을 기준으로 계산한다. 1·2·3악장과 토벌 후 `/sounds`에서 받은 기록은 각각 Phase1.json, Phase2.json, Phase3.json, End.json으로 보관한다.
-- 전투 장면을 촬영하는 판은 성능 평가와 분리한다. 1인칭 화면과 직업 장비, 액션바, 아군 효과를 유지한다. 사망, 이탈과 결과 귀환은 재생 중인 곡의 종료와 인벤토리, 차원, 게임 모드 복구를 확인한다.
-- 배포용 전체 ZIP 안에서 QFX 폴더를 기준으로 실행한다. final12bench와 repeat12bench는 같은 전투창과 같은 해시의 팩으로 측정한 두 공개 원정이다. 화면 표본은 별도 회차의 원본 PNG를 사용한다.
-
-```sh
-python3 qa/check_open.py ../evidence/final12bench ../evidence/repeat12bench
-python3 qa/check_raid.py ../evidence/final12bench ../evidence/repeat12bench
-python3 qa/raid_report.py ../evidence/final12bench
-python3 qa/check_belt_frames.py ../evidence/footage
-```
-
-
-## 0.13.0 직업 선택창
-
-- `./gradlew --offline test build` 후 `python3 qa/check_ui.py`로 글리프의 간격, 행의 수직 정렬과 불투명도를 검사한다.
-- 26.3 공개 설정의 로컬 서버에서 `vesper roles`와 대상 지정, 팩 대기, 선택·변경, 실제 출발 절차를 확인한다. [검증 기록](../ROLES-QA.md)에 사용 환경과 관찰 결과가 있다.
-
-## 0.14.1 팩 거절 후 원정 참가
-
-`examples/auto-host.external.json`과 같이 `required`와 `mod_override`를 끈 별도 로컬 테스트 서버를 사용한다. Vision 플레이어가 직업을 고른 뒤 `python3 qa/raid_clients.py 1 idle --open --decline-pack`으로 두 번째 계정을 연결한다. 콘솔에 DECLINED가 남은 후 `vesper start`를 실행하고 `data get entity QuayQA01 Dimension`이 `qfx:vesper`를 반환하는지 확인한다. 이 추가 계정은 팩을 받지 않으며 화면을 렌더링하지 않는다.

@@ -1,4 +1,4 @@
-# 베스퍼 서체 원본
+# 리소스팩 서체 원본
 
 아래 세 글꼴은 Google Fonts 저장소의 SIL Open Font License 1.1 원본이다. 파일명은 빌드에서 읽기 쉽게 정리했다. 글꼴 자체와 각 저작권 고지의 Git blob ID는 다음과 같다.
 
