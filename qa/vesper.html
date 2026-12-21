@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잔광의 장례 · Vesper</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark;--ash:#b3a89a;--gold:#f3bf76;--line:#3c352f}
+body{margin:0;background:radial-gradient(ellipse at 44% -32%,#3f251b,transparent 64%),#100f12;color:#f4e8d5;font:15px/1.56 "Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{width:min(1490px,92vw);margin:clamp(18px,3.6vh,54px) auto 40px}
+header,footer,.bar,.meta{display:flex;justify-content:space-between;align-items:center;gap:1em}
+header{padding-bottom:2.9vh}
+.brand{display:flex;align-items:center;gap:20px}
+.sun{display:block;background:#191314;border-radius:50%;width:43px;height:43px;border:1px solid #ffdb91;box-shadow:-2px 2px 10px #ffa745,1px -1px 24px #c94e24a8,inset -2px 1px 4px #fbb24750}
+h1,h2{font-family:"Songti SC","Nanum Myeongjo","AppleMyungjo","Batang",serif;margin:0;font-weight:500}
+h1{font-size:clamp(25px,3.3vw,46px);letter-spacing:.09em;line-height:1.2}
+small,button b,time{font:11px/1.55 ui-monospace,monospace;letter-spacing:.13em;font-weight:400;color:var(--ash)}
+small{display:block;color:var(--gold);margin-top:7px}
+.layout{display:grid;grid-template-columns: minmax(0,1fr) clamp(230px,22vw,305px);gap:clamp(20px,3vw,46px)}
+.stage{min-width:0}
+video{background:#080707;display:block;width:100%;aspect-ratio:16/9;outline:1px solid #665143;object-fit:contain}
+h2{font-size:clamp(21px,2.1vw,31px);line-height:1.3}
+.meta{margin-top:22px}
+p{margin:.65em 0;color:#c5bcaf;word-break:keep-all}
+button{color:inherit;font:inherit;cursor:pointer;background:none;letter-spacing:inherit;border:none;padding:0}
+button:hover,button:focus-visible,a:hover{color:#ffcc92}
+button:focus-visible,a:focus-visible{outline:2px solid #ffcc92;outline-offset:2px}
+button[aria-pressed=true]{color:var(--gold)}
+button[aria-pressed=true] b{color:inherit}
+nav button{position:relative;border-top:1px solid var(--line);display:grid;width:100%;align-items:center;grid-template-columns:2.5em auto 4em;min-height:clamp(41px,5.65vh,69px);text-align:left;padding-right:2px}
+nav button[aria-pressed=true]:after{content:"";height:6px;width:6px;background:#ffbb68;position:absolute;left:-13px;transform:rotate(45deg)}
+nav button time{text-align:right}
+.bar{border-bottom:1px solid var(--line);padding-bottom:1.1em;color:var(--ash);font-size:13px}
+.bar div{display:flex;gap:1.3em}
+nav{border-bottom:1px solid var(--line)}
+header span,footer,#context{font-size:13px;color:var(--ash)}
+footer{border-top:1px solid var(--line);padding-top:18px;margin-top:3vh;align-items:baseline}
+footer p{margin:0;color:inherit}
+footer a{color:var(--gold);text-underline-offset:5px;white-space:nowrap}
+#loop{min-width:83px;font-size:14px;border-bottom:1px solid #7b6347;padding:4px 0}
+@media(max-width:875px){
+.layout{display:block}header>span{display:none}aside{margin-top:24px}nav{display:grid;grid-template-columns:repeat(2,1fr);gap:0 24px;padding-left:10px}nav button{font-size:14px;grid-template-columns:2em 1fr 44px}footer{display:block}footer p{margin-bottom:12px}}
+@media(max-width:520px){nav{display:block}header .brand{gap:14px}.sun{width:34px;height:34px}small{font-size:10px}p{font-size:14px}}
+</style>
+<main>
+<header><div class="brand"><i class="sun"></i><div><h1>잔광의 장례</h1><small>VESPER   /   QFX 0.8</small></div></div><span>검은 해의 종지기 베스퍼　 ·　 Java 26.3　 ·　 20–30인 레이드</span></header>
+<div class="layout">
+<section class="stage">
+<video controls playsinline preload="metadata" poster="QFX-0.8-Horizon.png" src="QFX-0.8-Vesper.mp4" aria-label="베스퍼 실전과 공격 시연"></video>
+<div class="meta"><h2 id="caption"></h2><button id="loop" aria-pressed="false">구간 반복</button></div>
+<p id="note"></p><span id="context"></span>
+</section>
+<aside><div class="bar"><span>재생 속도</span><div id="speed"><button>0.25×</button><button>0.5×</button><button aria-pressed="true">1×</button></div></div>
+<nav aria-label="공격 장면 선택"></nav></aside></div>
+<footer><p>실제 게임 화면을 1080p로 녹화해 60fps로 편집했습니다. 소리는 QFX에서 직접 제작한 악곡과 효과음을 장면에 맞춰 다시 섞었습니다.</p>
+<a href="QFX-0.8-Routes.html">보스 경로도</a> <a href="QFX-0.8-Vesper-Guide.md">레이드 공략</a> <a href="QFX-0.8-Vesper-QA.md">검증 기록</a></footer>
+</main>
+<script>
+const data=[
+[0,'추격과 회피','수문이 옆으로 이동합니다. 종지기는 첫발을 뗀 뒤 방향을 틀어 따라오고, 공격 범위를 고정한 뒤 초승달을 휘두릅니다.',2],
+[349,'돌진의 거리','옆에서 본 종침입니다. 몸을 낮춘 뒤 가속하는 동안 불씨가 발뒤꿈치에서 떨어지고, 전진한 자리에서 멈춥니다.'],
+[497,'정면 돌파','보스가 시점을 지나칠 때 가까운 갑주와 파편의 불투명도가 낮아집니다. 직선 바깥의 바닥이 보이는지 확인해 보세요.',3],
+[644,'도발 이후','수문이 끌어들인 보스가 돌아서서 반대편 동료를 향해 도약합니다. 새 공격의 착탄 범위가 먼저 표시됩니다.',1],
+[868,'공중 궤적','이륙 때 다리를 펴고 정점에서 무릎을 접습니다. 낙하하며 종추를 먼저 내리고 착지한 무릎으로 반동을 받습니다.'],
+[1089,'삼연참','보스가 세 걸음 전진하며 앞, 뒤, 앞 순서로 벱니다. 각 충격파는 직전 타격보다 앞선 지점에서 시작합니다.'],
+[1335,'첫 교전','출정 직후의 공격대입니다. 종지기가 동료들 사이로 달려들어 수평으로 베고, 동료들이 파동을 따라 흩어집니다.',1],
+[1665,'도약 낙종','착지점을 향해 내리찍은 종추 끝에서 충격파와 파편이 번집니다. 바닥의 뜨거운 앞선이 지나간 자리에는 잔열만 남습니다.',3]];
+const $=q=>document.querySelector(q),v=$('video'),nav=$('nav'),loop=$('#loop');
+let active=-1,repeat=false;
+function choose(i){
+ if(i===active)return;
+ active=i;const [,title,note,raid]=data[i];
+ for(const b of nav.children)b.setAttribute('aria-pressed',b===nav.children[i]);
+ $('#caption').textContent=title;$('#note').textContent=note;
+ $('#context').textContent=['고정 시점 시연','20인 전투  ·  수문 시점과 시험 접속 19개','1인 연습  ·  직접 이동과 회피 입력','고정 시점 시연  ·  배포 팩'][raid??0]+(raid===3?'':'  ·  근접 시야 보정 전');
+}
+function jump(i){choose(i);v.currentTime=data[i][0]/60+.002;v.play().catch(()=>{})}
+data.forEach(([frame,title],i)=>{
+ let b=document.createElement('button');b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+title+'<time>00:'+String(Math.floor(frame/60)).padStart(2,'0')+'</time>';
+ b.addEventListener('click',()=>jump(i));nav.append(b);
+});
+for(const b of $('#speed').children)b.onclick=()=>{
+ v.playbackRate=parseFloat(b.textContent);
+ for(const other of $('#speed').children)other.setAttribute('aria-pressed',b===other);
+};
+loop.onclick=()=>{repeat=!repeat;loop.setAttribute('aria-pressed',repeat);loop.textContent=repeat?'반복 중':'구간 반복'};
+function follow(){
+ const pos=v.currentTime*60+.01;
+ if(repeat&&pos>=(data[active+1]?.[0]??1868))jump(active);
+ else if(!repeat)choose(data.findLastIndex(x=>x[0]<=pos));
+ requestAnimationFrame(follow);
+}
+choose(0);follow();
+</script>
+</html>

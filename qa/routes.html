@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>베스퍼의 이동 경로 · QFX 0.9</title>
+<style>
+:root{color-scheme:dark;--gold:#ffc781;--ivory:#f5eadd;--mute:#c0aea1;--ash:#493c39}
+*{box-sizing:border-box}body{margin:0;color:var(--ivory);background:radial-gradient(ellipse at 34% 28%,#2d1e19,#131116 66%);font:16px/1.6 'Apple SD Gothic Neo',sans-serif;word-break:keep-all}
+main{width:min(1100px,91vw);margin:4vh auto}header,nav,footer,.row,.control{display:flex;align-items:center;justify-content:space-between;gap:14px}header{border-bottom:1px solid var(--ash);padding:0 0 20px}
+h1,h2{font:400 clamp(27px,3vw,38px)/1.35 'AppleMyungjo','Nanum Myeongjo',serif;margin:.18em 0 0}
+small{font:12px/1.5 ui-monospace,monospace;letter-spacing:.16em;color:var(--gold)}
+.grid{display:grid;grid-template-columns:minmax(0,1.54fr) minmax(280px,1fr);gap:5.5%;align-items:center}
+canvas{display:block;width:100%;aspect-ratio:1;margin:1.2vh auto;max-width:69vh}
+aside{padding:20px 0}h2{font-size:32px}p{color:var(--mute);font-size:14px;margin:9px 0 18px}
+button,select{background:transparent;color:var(--ivory);border:1px solid #665249;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;border-radius:3px}button:hover,button:focus-visible,button[aria-pressed=true]{background:#edbe81;color:#211511}
+dl{margin:22px 0 18px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}dt,dd{margin:0;padding:10px 0;border-top:1px solid var(--ash)}dt{color:var(--mute);font-size:14px}dd{text-align:right;font-variant-numeric:tabular-nums}
+nav{gap:6px;flex-wrap:wrap}nav button{flex:1}.control{border-block:1px solid var(--ash);padding:18px 0}#run{min-width:78px}input{width:100%;min-width:40px;accent-color:var(--gold);cursor:pointer}time{font:14px ui-monospace,monospace;white-space:nowrap}footer{font-size:13px;color:var(--mute);margin:14px 0}i{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin:0 6px 0 0}.legend{font-size:13px;color:var(--mute)}.legend span{margin-right:15px;white-space:nowrap}
+@media(max-width:790px){main{margin-top:20px}.grid{display:flex;flex-direction:column;gap:0}aside{width:100%;padding:4px 0 24px}header{flex-wrap:wrap}h2{font-size:25px}dl{margin:12px 0}dt,dd{padding:7px 0}.control{gap:8px;flex-wrap:wrap}input{order:-1;flex-basis:100%}canvas{max-width:54vh}footer{display:block}}
+</style>
+<main>
+<header><div><small>VESPER　 /　 QFX 0.9</small><h1>종지기가 지나간 자리</h1></div><nav id="party" aria-label="원정대 선택"></nav></header>
+<div class="grid">
+<canvas width="1280" height="1280" aria-label="실제 보스의 전장 이동 기록을 위에서 본 경로도"></canvas>
+<aside>
+<small id="clock"></small>
+<h2 id="title"></h2>
+<p id="detail"></p>
+<div class="legend"><span><i style="background:#fff4dd"></i>보스</span><span><i style="background:#99e3ee"></i>조준 당시 표적</span><span><i style="background:#fd8240"></i>공격 경로</span></div>
+<dl id="values"></dl>
+<p>아래 기술을 고르면 다음 시전으로 이동합니다.</p>
+<nav id="pick" aria-label="기술 선택"></nav>
+</aside></div>
+<div class="control"><button id="run">재생</button><input aria-label="전투 진행 시간" type="range" min="0" value="0" step=".2"><time></time><select aria-label="재생 속도"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option selected value="4">4×</option></select></div>
+<footer>서버에서 4틱마다 기록한 이동 기준점을 연결했습니다. 흐린 선은 전투 전체 경로입니다. 주황색은 주요 기술의 범위이며 밝은 선은 서버 시각에서 계산한 충격파입니다. 유성 개별 표식은 생략했습니다.</footer>
+</main>
+<script>
+const sessions=/*REPLAY*/[];
+const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d'),slider=$('input'),timeEl=$('time');
+const moves={INTRO:'잠든 종지기',PURSUIT:'추격',LANCE:'종침 돌진',SWEEP:'초승달',CORE:'도약 낙종',RETURN:'삼연참',RIM:'해무리',GAP:'두 겹의 재',WHEEL:'시계탑',STAR:'여섯 갈래',SEALS:'네 종의 봉인',RISE:'일식',METEOR:'유성',BROKEN:'균열',KNELL:'절명종',DEATH:'토벌'};
+const notes={PURSUIT:'다음 걸음을 내딛기 전에 표적의 위치와 이동 방향을 다시 읽습니다.',LANCE:'한 번 정한 방향으로 돌진합니다. 표시된 직선은 폭 5.2칸의 충격파입니다.',CORE:'도약해 종추를 내려찍습니다. 원의 중심은 착지할 때 종추가 닿는 지점입니다.',RETURN:'세 번 내딛고 앞, 뒤, 앞을 벱니다. 각각의 타격은 서로 다른 지점에서 출발합니다.',RIM:'보스가 서 있는 자리에서 전장 금테를 향해 주문을 겁니다.',SEALS:'공격대가 사방의 종으로 흩어지는 동안 보스는 직전 위치에 남습니다.',DEATH:'마지막 일격이 들어간 자리에서 보스가 쓰러졌습니다.'};
+let raid,at=0,playing=false,last=0;
+const T=Math.PI*2;
+function xy(x,z){return [320+x*13,320+z*13]}
+function circle(x,z,r,c,fill=false){ctx.beginPath();ctx.arc(...xy(x,z),r*13,0,T);ctx[fill?'fillStyle':'strokeStyle']=c;fill?ctx.fill():ctx.stroke()}
+function line(x,z,u,v,col,width=1){ctx.lineWidth=width;ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(...xy(x,z));ctx.lineTo(...xy(u,v));ctx.stroke()}
+function fmt(t){let n=Math.floor(t/20);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function render(){
+ const {p,cues,motion,ticks}=raid;
+ const i=Math.max(0,p.findLastIndex(q=>q[0]<=at)),s=p[i],u=p[Math.min(i+1,p.length-1)];
+ const a=Math.min(1,Math.max(0,(at-s[0])/Math.max(1,u[0]-s[0]))),mix=k=>s[k]+(u[k]-s[k])*a,x=mix(1),z=mix(2);
+ const [tick,m,bx,bz,dir,units,target,cx,cz,px,pz]=cues[cues.findLastIndex(q=>q[0]<=at)];
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,640,640);
+ ctx.lineWidth=1;circle(0,0,21.35,'#171417',true);
+ for(let j=1;j<=4;j++)circle(0,0,j*5,'#453838');
+ for(let j=0;j<64;j++){let sn=Math.sin(T*j/64),cs=Math.cos(T*j/64),r=j%4?20.75:20.2;line(sn*r,cs*r,sn*21.35,cs*21.35,'#987451',1)}
+ line(-20,0,20,0,'#453838');line(0,-20,0,20,'#453838');circle(0,0,21.35,'#cc945e');
+ ctx.fillStyle='#d5b48b';ctx.font='14px ui-monospace,monospace';ctx.textAlign='center';
+ for(let [t,i,j] of [['N',320,28],['S',320,622],['E',618,325],['W',22,325]])ctx.fillText(t,i,j);
+ ctx.save();ctx.beginPath();ctx.arc(320,320,21.35*13,0,T);ctx.clip();
+ ctx.lineWidth=1.6;ctx.strokeStyle='#a5918066';ctx.beginPath();
+ for(const q of p)ctx.lineTo(...xy(q[1],q[2]));ctx.stroke();
+ ctx.strokeStyle='#ffd696';ctx.lineWidth=2.5;ctx.beginPath();
+ for(let k=0;k<=i;k++)ctx.lineTo(...xy(p[k][1],p[k][2]));ctx.lineTo(...xy(x,z));ctx.stroke();
+ let yaw=dir*T/128,dx=Math.sin(yaw),dz=Math.cos(yaw),age=at-tick;
+ const heat='#ff713b',warm='#f26e342e';
+ function pulse(t,n){let u=(age-t)/n;return u<0||u>1?-1:u*(1.44-.44*u)}
+ function front(x,z,r){if(r<0)return;ctx.lineWidth=3;circle(x,z,r,'#ffbd72')}
+ function rays(n,rot,t){let f=pulse(t,n===6?14:9);
+   for(let i=0;i<n;i++){let a=rot+i*T/n,xx=Math.sin(a),zz=Math.cos(a);
+    line(cx,cz,cx+21.4*xx,cz+21.4*zz,warm,48.1);
+    if(f>=0){let u=cx+f*21.4*xx,v=cz+f*21.4*zz;line(u-1.85*zz,v+1.85*xx,u+1.85*zz,v-1.85*xx,'#ffbd72',3)}
+   }}
+ if(m==='RIM'){ctx.lineWidth=1.5;circle(0,0,8.5,heat);let f=pulse(54,14);if(f>=0)front(0,0,21.4-12.9*f)}
+ if(m==='GAP'){ctx.lineWidth=1.5;circle(0,0,8,heat);circle(0,0,14,heat);let f=pulse(44,12);if(f>=0){front(0,0,8*f);front(0,0,21.4-7.4*f)}}
+ if(m==='STAR')rays(6,yaw,58);
+ if(m==='WHEEL'){let b=Math.max(0,Math.min(3,Math.floor((age-32)/20)));rays(4,yaw+b*T/16,40+b*20)}
+ if(m==='LANCE'){
+  let f=pulse(30,12);
+  if(f>=0){let u=bx+21.4*f*dx,v=bz+21.4*f*dz;line(u-2.6*dz,v+2.6*dx,u+2.6*dz,v-2.6*dx,'#ffbd72',3)}
+ }
+ if(m==='LANCE')line(bx,bz,bx+21.4*dx,bz+21.4*dz,warm,5.2*13);
+ if(m==='CORE'){ctx.lineWidth=1.5;circle(cx,cz,11.5,warm,true);ctx.lineWidth=1.5;circle(cx,cz,11.5,heat);circle(cx,cz,.24,heat,true);front(cx,cz,11.5*pulse(51,14))}
+ if(m==='SWEEP'||m==='RETURN'){
+  let ratio=m==='SWEEP'?1:age<36?.34:age<54?.62:1;
+  let b=Math.PI/2-yaw+(m==='RETURN'&&age>=36&&age<54?Math.PI:0);
+  const o=xy(bx+dx*units*.25*ratio,bz+dz*units*.25*ratio);
+  ctx.beginPath();ctx.moveTo(...o);ctx.arc(...o,182,b-1.21,b+1.21);ctx.closePath();ctx.fillStyle=warm;ctx.fill();ctx.strokeStyle=heat;ctx.lineWidth=1;ctx.stroke();
+  const f=m==='SWEEP'?pulse(42,9):pulse(age<36?28:age<54?46:64,7);
+  if(f>=0){ctx.beginPath();ctx.arc(...o,f*182,b-1.21,b+1.21);ctx.strokeStyle='#ffbd72';ctx.lineWidth=3;ctx.stroke()}
+ }
+ if(target>=0){
+  ctx.setLineDash([6,5]);line(bx,bz,px,pz,'#97dae480',1.5);ctx.setLineDash([]);
+  circle(px,pz,.63,'#99e3ee');circle(px,pz,.24,'#99e3ee',true);
+ }
+ if(units>0)line(bx,bz,bx+dx*units*.25,bz+dz*units*.25,heat,3.6);
+ for(const q of cues)if(q[0]<=at&&q[1]!=='PURSUIT')circle(q[2],q[3],.18,'#edb76f',true);
+ ctx.shadowBlur=30;ctx.shadowColor='#ff9532';circle(x,z,.64,'#fff5dd',true);ctx.restore();
+ ctx.lineWidth=1.5;circle(x,z,.95,'#ffe5b6');
+ $('#title').textContent=moves[m];$('#clock').textContent='TICK '+Math.floor(at)+'   /   '+ticks;
+ $('#detail').textContent=notes[m]||'공격이 시작될 때 창백한 파란 점이 표적의 위치를 표시합니다. 전장 반지름은 약 21칸입니다.';
+ const fields=[['이동 기준점 X / Z',x.toFixed(1)+' / '+z.toFixed(1)],['골반 높이',mix(3).toFixed(1)+'칸'],['시전 당시 표적',target<0?'—':(target+1)+'번'],['한 전투 총 이동 거리',motion.distance.toFixed(1)+'칸'],['교전한 표적 수',motion.targets.length+'명']];
+ $('#values').innerHTML=fields.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+ slider.value=at;timeEl.textContent=fmt(at)+' / '+fmt(ticks);$('#run').textContent=playing?'정지':'재생';
+}
+function select(n){raid=sessions[n];slider.max=raid.ticks;at=raid.cues.find(q=>q[1]==='CORE')?.[0]+32||0;playing=false;[...$('#party').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));render()}
+sessions.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s.size+'인 전투';b.onclick=()=>select(i);$('#party').append(b)});
+for(const m of ['PURSUIT','LANCE','CORE','RETURN']){let b=document.createElement('button');b.textContent=moves[m];b.onclick=()=>{let c=raid.cues.filter(x=>x[1]===m);if(c.length){at=(c.find(x=>x[0]>at)||c[0])[0];render()}};$('#pick').append(b)}
+slider.oninput=()=>{at=Number(slider.value);playing=false;render()};
+$('#run').onclick=()=>{if(at>=raid.ticks)at=0;playing=!playing;render()};
+function loop(t){if(playing){at=Math.min(raid.ticks,at+Math.min(100,t-last)*.02*Number($('select').value));if(at>=raid.ticks)playing=false;render()}last=t;requestAnimationFrame(loop)}
+if(sessions.length){select(0);loop(performance.now())}
+</script>
+</html>

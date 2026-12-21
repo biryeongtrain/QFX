@@ -1,0 +1,14 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+__pycache__/
+.DS_Store
+.qfx-python
+/.codegraph/
+.env
+.env.*
+!.env.example
+*.log

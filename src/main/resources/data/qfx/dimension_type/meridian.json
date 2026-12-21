@@ -1,0 +1,20 @@
+{
+  "min_y": 32,
+  "height": 64,
+  "logical_height": 64,
+  "has_ceiling": false,
+  "has_skylight": true,
+  "has_ender_dragon_fight": false,
+  "coordinate_scale": 1.0,
+  "ambient_light": 0.0,
+  "default_clock": "minecraft:overworld",
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "timelines": "#minecraft:in_overworld",
+  "attributes": {
+    "minecraft:visual/sky_color": "#78a7ff",
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/ambient_light_color": "#0a0a0a"
+  }
+}

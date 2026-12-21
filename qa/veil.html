@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잔광의 장례 · 근접 시야 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#100f10;color:#f3ebe1;font:16px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;padding:clamp(16px,3vw,60px);max-width:1710px;word-break:keep-all}
+header,nav,.legend{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+small,.legend{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.12em;color:#ffb68d}
+h1{font:600 clamp(28px,3.3vw,56px)/1.3 Georgia,"AppleMyungjo",serif;letter-spacing:-.055em;margin:.18em 0 .35em}
+section{--x:50%;position:relative;aspect-ratio:16/9;overflow:hidden;isolation:isolate;margin:12px 0;background:#1d1918;outline:1px solid #ffffff26}
+img,.prev,input{position:absolute;inset:0;width:100%;height:100%;margin:0;user-select:none}
+.prev{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+img{transform-origin:49% 42%}.zoom img{transform:scale(2.8);image-rendering:pixelated}
+section i{position:absolute;top:0;bottom:0;left:var(--x);width:1px;background:#fff4da;box-shadow:0 0 5px #0005}
+i:after{content:"‹　›";font:22px/38px system-ui;color:#fefaee;text-align:center;position:absolute;left:-21px;top:50%;width:40px;height:40px;border:1px solid #ffeddd;border-radius:50%;background:#281610c9}
+input{cursor:ew-resize;opacity:0}section:focus-within,button:focus-visible{outline:2px solid #ffaf77;outline-offset:3px}
+button{border:1px solid #544139;border-radius:6px;cursor:pointer;background:#211d1c;color:#f1e7de;padding:9px 15px;font:inherit}
+button[aria-pressed=true],button:hover{border-color:#ffc6a4;color:#ffc6a4;background:#39231e}
+nav{gap:7px;font-size:14px}p{color:#c4b8b2;margin:.6em 0;font-size:14px}b{color:#ffe1c1}footer{margin-top:24px;padding-top:13px;border-top:1px solid #463833}
+@media(max-width:650px){body{padding:18px 12px}header{gap:4px}nav{font-size:13px}button{padding:7px 10px}.legend{font-size:11px}p{font-size:13px}i:after{transform:scale(.8)}}
+.timing{margin:42px auto 8px;padding-top:22px;border-top:1px solid #59443c}
+h2{font-size:clamp(22px,2.3vw,36px);letter-spacing:-.045em;margin:7px 0}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:26px}
+.results svg{display:block;width:100%;margin:6px auto}
+.results p{display:flex;flex-wrap:wrap;gap:.3em 1em;font-variant-numeric:tabular-nums}
+.results b{font-size:clamp(18px,2vw,28px)}
+@media(max-width:900px){.results{grid-template-columns:1fr}h2{font-size:23px}}
+</style>
+<header><div><small>QFX　 /　 VESPER　 /　 26.3</small><h1>종지기의 갑주 너머</h1></div>
+<nav aria-label="화면 선택"><button data-at="100">기존</button><button data-at="50" aria-pressed="true">비교</button><button data-at="0">개선</button><button id="zoom" aria-pressed="false">확대</button></nav></header>
+<section><img src="__AFTER__" alt="0.9 반투명 갑주와 이펙트"><div class="prev"><img src="__BEFORE__" alt="0.8 점무늬가 보이는 근접 보정"></div><i aria-hidden="true"></i>
+<input aria-label="이전 버전이 차지하는 화면 비율" type="range" min="0" max="100" value="50"></section>
+<div class="legend"><span>0.8　점무늬</span><span>반투명 합성　0.9</span></div>
+<footer><b>선을 좌우로 움직여 갑주와 성벽이 겹치는 곳을 비교하세요.</b>
+<p>동일한 좌표와 시선으로 삼연참을 촬영한 원본 두 장입니다. 공격 시각이 조금 달라 불씨와 무기 위치에는 차이가 있습니다. 확대는 두 이미지에 동일하게 적용합니다.</p>
+<small>1920 × 1080　 /　 FIRST PERSON　 /　 0.3　64　0.8　 /　 180°　−10°</small></footer>
+<article class="timing" hidden>
+<header><div><small>30인　 /　 첫 진입　 /　 1,000 ms</small><h2>첫 1초의 프레임 시간</h2></div>
+<nav aria-label="측정 시작점"><button data-span="first_second" aria-pressed="true">입장 명령부터</button><button data-span="first_live_second">전투 화면부터</button></nav></header>
+<p>선이 높을수록 한 프레임이 오래 걸렸습니다. 음영은 차원 전환부터 전투 화면이 처음 보이기 전까지의 구간입니다.</p>
+<div class="results" aria-live="polite"></div>
+<p>Apple M4 Pro · 1920 × 1080 · VSync 끔 · FPS 제한 호출 0회 · 서버와 화면 한 개, 이동 및 전투 패킷을 보내는 접속자 29명. 버전별로 새로 실행한 한 판씩을 비교합니다. 서버 틱은 입장부터 전투 종료까지의 값입니다.</p>
+</article>
+<script>
+const panel=document.querySelector('section'),slide=panel.querySelector('input'),buttons=document.querySelectorAll('[data-at]'),zoom=document.querySelector('#zoom');
+function show(x){
+  panel.style.setProperty('--x',x+'%');slide.value=x;
+  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===String(x)));
+  slide.setAttribute('aria-valuetext','기존 '+x+'%, 개선 '+(100-x)+'%');
+}
+buttons.forEach(b=>b.onclick=()=>show(b.dataset.at));
+slide.oninput=()=>show(slide.value);show(50);
+zoom.onclick=()=>{const on=panel.classList.toggle('zoom');zoom.textContent=on?'전체 보기':'확대';zoom.setAttribute('aria-pressed',on)};
+const runs=/*SAMPLES*/[],tabs=document.querySelectorAll('[data-span]');
+function plot(key){
+ tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.span===key));
+ document.querySelector('.results').innerHTML=runs.map((one,i)=>{
+ const d=one[key],col=i?'#ffad78':'#c5b9b8';
+ const px=t=>54+t*.604,py=dt=>200-3*dt;
+ const path=d.samples.map(([t,v])=>px(t)+','+py(v)).join(' ');
+ const marks=[50,1000/30,1000/60,0].map(v=>'<line x1="54" x2="658" y1="'+py(v)+'" y2="'+py(v)+'" stroke="#5d504a" stroke-dasharray="3 4"/><text x="45" y="'+(py(v)+5)+'" text-anchor="end">'+Number(v.toFixed(1))+'</text>').join('');
+ const block=key==='first_second'?'<rect x="54" y="12" width="'+(one.delay*.604)+'" height="188" fill="#372b28"/>':'';
+ const peak=d.samples.reduce((a,b)=>a[1]>b[1]?a:b);
+ return '<div><small>QFX 0.'+(8+i)+'　/　첫 화면까지 '+one.delay+' ms</small><p><b>'+d.fps.toFixed(2)+' FPS</b><b>최장 '+d.maximum.toFixed(2)+' ms</b></p>'+
+ '<svg role="img" aria-label="버전 0.'+(8+i)+' 첫 1초 프레임 시간, 가장 긴 프레임 '+peak[0]+'밀리초에 발생" viewBox="0 0 678 235" font-family="monospace" font-size="16" fill="#c4b8b2">'+block+marks+
+ '<polyline points="'+path+'" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/><circle cx="'+px(peak[0])+'" cy="'+py(peak[1])+'" r="4.6" fill="'+col+'"/>'+
+ '<text x="45" text-anchor="end" y="24">ms</text><text x="54" y="225">0</text><text x="356" y="225" text-anchor="middle">500</text><text x="658" y="225" text-anchor="end">1,000 ms</text></svg>'+
+ '<p><span>16.67 ms 초과 '+d.miss+'회</span><span>서버 평균 '+one.avg.toFixed(2)+' ms</span><span>p99 '+one.p99.toFixed(2)+' ms</span></p></div>';
+ }).join('');
+}
+if(runs.length){document.querySelector('.timing').hidden=false;tabs.forEach(b=>b.onclick=()=>plot(b.dataset.span));plot('first_second')}
+</script></html>

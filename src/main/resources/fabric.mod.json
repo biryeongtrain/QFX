@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "qfx",
+  "version": "${version}",
+  "name": "QFX",
+  "description": "QFX Meridian and Vesper showcase for Java 26.3",
+  "environment": "server",
+  "mixins":["qfx.mixins.json"],
+  "entrypoints":{"main":["qfx.QfxDemo"]},
+  "depends":{"qfx-engine":"=${engineVersion}","minecraft":"26.3","java":">=25","fabricloader":">=0.19.5","fabric-api":"*","polymer-resource-pack":">=0.18.8+26.3 <0.19","polymer-autohost":">=0.18.8+26.3 <0.19"}
+}

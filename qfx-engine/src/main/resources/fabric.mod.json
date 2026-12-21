@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "qfx-engine",
+  "version": "${version}",
+  "name": "QFX Engine",
+  "description": "Server-side scenes, GPU rig playback, particles and live terrain projection for Fabric 26.3",
+  "environment": "server",
+  "mixins": ["qfx-engine.mixins.json"],
+  "entrypoints": {"main": ["qfx.Qfx"]},
+  "depends": {
+    "minecraft": "26.3", "java": ">=25", "fabricloader": ">=0.19.5", "fabric-api": "*",
+    "polymer-resource-pack": ">=0.18.8+26.3 <0.19", "polymer-autohost": ">=0.18.8+26.3 <0.19"
+  },
+  "breaks": {"qfx": "<0.15.0"}
+}

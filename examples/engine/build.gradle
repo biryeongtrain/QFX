@@ -1,0 +1,26 @@
+import java.security.MessageDigest
+plugins { id 'net.fabricmc.fabric-loom' version '1.18.2' }
+group = 'example'
+version = '1.0.0'
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = uri(providers.gradleProperty('qfxRepo').getOrElse('https://repo.biryeong.kim/releases/')) } }
+        filter { includeModule 'kim.biryeong','qfx-engine' }
+    }
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.164.0+26.3'
+    implementation 'kim.biryeong:qfx-engine:0.18.2+26.3'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8'; options.release=25 }
+tasks.register("verifyEngine") {
+    doLast {
+        File lib = configurations.runtimeClasspath.filter { it.name == 'qfx-engine-0.18.2+26.3.jar' }.singleFile
+        println("QFX consumer SHA-256 " + MessageDigest.getInstance("SHA-256").digest(lib.bytes).encodeHex())
+    }
+}

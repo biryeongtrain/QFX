@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "required": false,
+  "mod_override": false,
+  "type": "polymer:external",
+  "settings": { "address": "https://cdn.example.invalid/minecraft" },
+  "include_hash_in_name": true,
+  "setup_early": false,
+  "clear_all_client_resource_packs": false,
+  "allow_joining_after_generation_failure": true,
+  "external_resource_packs": [],
+  "message": "서버의 장면과 효과를 보려면 서버 리소스팩을 허용하세요."
+}

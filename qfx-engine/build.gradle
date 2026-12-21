@@ -1,0 +1,83 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+    id 'java-library'
+    id 'maven-publish'
+}
+group = rootProject.group
+version = rootProject.qfxEngineVersion
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.nucleoid.xyz/' } }
+        filter { includeGroup 'eu.pb4' }
+    }
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    // Host mods provide these. Never shade game, loader, Fabric API or Polymer.
+    ['net.fabricmc:fabric-loader:0.20.1', 'net.fabricmc.fabric-api:fabric-api:0.164.0+26.3',
+     'eu.pb4:polymer-autohost:0.18.8+26.3'].each { module ->
+        compileOnly module
+        testImplementation module
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(25); withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 25 }
+tasks.test { useJUnitPlatform() }
+def localPython = rootProject.file('.qfx-python')
+def compiler = providers.gradleProperty('qfxPython').orElse(providers.environmentVariable('QFX_PYTHON')).orElse(localPython.isFile() ? localPython.text.trim() : 'python3')
+def client = providers.gradleProperty('qfxClientJar').orElse(new File(gradle.gradleUserHomeDir,'caches/fabric-loom/26.3/minecraft-client.jar').path)
+def archive = layout.buildDirectory.file('qfx-engine.zip')
+tasks.register('bakeEngine', Exec) {
+    workingDir rootDir
+    inputs.files(rootProject.fileTree('tools') { include '**/*.py', '**/*.vsh', '**/*.fsh', '**/*.glsl' })
+    inputs.dir(rootProject.file('rigs'))
+    inputs.file(rootProject.file('licenses/chroma-MIT.txt'))
+    inputs.file(client)
+    outputs.file(archive)
+    commandLine compiler.get(), 'tools/bake.py', client.get(), '--engine', archive.get().asFile
+}
+tasks.named('jar') { from(rootProject.file('licenses/chroma-MIT.txt')) { into 'META-INF/licenses' } }
+tasks.named('sourcesJar') { from(rootProject.file('licenses/chroma-MIT.txt')) { into 'META-INF/licenses' } }
+processResources {
+    dependsOn 'bakeEngine'
+    from archive
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+// Distribute the portable authoring inputs separately. They never enter the server mod.
+def authoring = tasks.register('authoringZip', Zip) {
+    includeEmptyDirs = false
+    archiveClassifier = 'tools'
+    from(rootDir) {
+        include 'tools/bake.py','tools/art.py','tools/blockbench.py','tools/geometry.py',
+                'tools/layers.py','tools/probes.py','tools/rig.py','tools/shadowmaps.py','tools/tiles.py'
+        include 'tools/chroma/*.glsl','tools/chroma/*.fsh','licenses/chroma-MIT.txt'
+        include 'tools/shaders/*.glsl','tools/shaders/*.vsh','tools/shaders/*.fsh'
+        exclude 'tools/shaders/vesper.*','tools/shaders/wave.glsl'
+        include 'rigs/aster.glb','rigs/helix.bbmodel','rigs/orbit.bbmodel','rigs/solstice.glb'
+        include 'ENGINE.md', 'examples/engine/src/**','examples/engine/build.gradle','examples/engine/settings.gradle'
+    }
+    from(rootDir) { include 'examples/engine/auto-host.external.json' }
+}
+assemble.dependsOn authoring
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifact authoring
+            pom {
+                name = 'QFX Engine'
+                description = 'Server-only Fabric 26.3 visual scenes, GPU animation, optical puzzles, Chroma light shadows, particles and reflections. Requires Fabric API and Polymer AutoHost 0.18.8+26.3.'
+            }
+        }
+    }
+    repositories {
+        maven { name = 'staging'; url = layout.buildDirectory.dir('staging-repo') }
+    }
+}
+apply from: rootProject.file('gradle/publish-r2.gradle')
